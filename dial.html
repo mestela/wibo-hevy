@@ -1,0 +1,2101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WIBO" />
+  <meta name="theme-color" id="metaThemeColor" content="#000000" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>WIBO · Focus</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #141416;
+      --field: #1c1c1e;
+      --field-2: #28282c;
+      --line: #232326;
+      --tick: #3a3a40;
+      --tick-major: #787880;
+      --handle: #3a3a3f;
+      --text: #ffffff;
+      --text-2: #8e8e93;
+      --text-3: #58585d;
+      --blue: #0a84ff;
+      --green: #30d158;
+      --green-fg: #000000;
+      --amber: #ffd60a;
+      --amber-fg: #000000;
+      --red: #ff453a;
+      --red-fg: #ffffff;
+      --google-bg: #ffffff;
+      --google-fg: #111111;
+      --google-border: transparent;
+      --backdrop: rgba(0, 0, 0, 0.72);
+      --toast-bg: #242428;
+      --toast-fg: #ffffff;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #ffffff;
+      --surface: #f7f7f9;
+      --field: #f2f2f7;
+      --field-2: #e5e5ea;
+      --line: #e5e5ea;
+      --tick: #d1d1d6;
+      --tick-major: #8e8e93;
+      --handle: #c7c7cc;
+      --text: #111113;
+      --text-2: #6e6e73;
+      --text-3: #98989f;
+      --blue: #007aff;
+      --green: #24a148;
+      --green-fg: #ffffff;
+      --amber: #d99300;
+      --amber-fg: #ffffff;
+      --red: #e03131;
+      --red-fg: #ffffff;
+      --google-bg: #ffffff;
+      --google-fg: #111111;
+      --google-border: #d1d1d6;
+      --backdrop: rgba(0, 0, 0, 0.4);
+      --toast-bg: #1c1c1e;
+      --toast-fg: #ffffff;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    /* Full-height instrument layout: info on top, tactile controls in lower thumb zone */
+    .shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(16px + var(--safe-bottom));
+    }
+
+    /* Top bar */
+    .topbar {
+      height: 48px;
+      padding: 0 14px 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .context-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .context-btn svg { color: var(--text-2); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .view-link {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 7px;
+      background: var(--field);
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { background: var(--field); color: var(--text); }
+
+    /* Exercise Progress Segmented Bar (tap or swipe between exercises + check-in) */
+    .ex-strip {
+      display: flex;
+      gap: 5px;
+      padding: 2px 16px 12px;
+      flex-shrink: 0;
+    }
+    .ex-seg {
+      flex: 1;
+      height: 4px;
+      border: none;
+      padding: 0;
+      border-radius: 2px;
+      background: var(--field-2);
+      cursor: pointer;
+    }
+    .ex-seg.done { background: var(--green); }
+    .ex-seg.active { background: var(--blue); }
+
+    /* Action-required notice bar */
+    .notice-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+    .notice-bar.visible { display: flex; }
+    .notice-btn {
+      height: 30px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 7px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Inline Rest Countdown Banner (never blocks controls) */
+    .rest-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .rest-strip.visible { display: flex; }
+    .rest-left {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .rest-time {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--blue);
+    }
+    .rest-lbl { font-size: 13px; color: var(--text-2); }
+    .rest-btns { display: flex; gap: 6px; }
+    .rest-b {
+      height: 30px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 7px;
+      background: var(--field-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Main Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Upper Context Area (swipe left/right here to change exercise) */
+    .ex-stage {
+      padding: 8px 16px 0;
+      touch-action: pan-y;
+    }
+
+    .ex-nav-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ex-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+    .ex-swap {
+      flex-shrink: 0;
+      margin-top: 2px;
+      background: none;
+      border: none;
+      padding: 4px 0 4px 10px;
+      color: var(--blue);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .ex-cue {
+      margin-top: 6px;
+      font-size: 13.5px;
+      color: var(--text-2);
+      white-space: pre-line;
+    }
+
+    /* Set Selector Pills */
+    .set-pills {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .set-pills::-webkit-scrollbar { display: none; }
+
+    .set-pill {
+      flex: 1 0 auto;
+      min-width: 82px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .set-pill.active {
+      border-color: var(--blue);
+      background: var(--surface);
+    }
+    .set-pill .sp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .set-pill.active .sp-top { color: var(--blue); }
+    .set-pill .sp-val {
+      font-size: 13.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .sp-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .sp-dot.green { background: var(--green); }
+    .sp-dot.amber { background: var(--amber); }
+    .sp-dot.red { background: var(--red); }
+    .sp-dot.na { background: var(--text-3); }
+
+    /* ====================================================================== */
+    /*  TACTILE THUMB CONTROLS (Lower Half)                                   */
+    /* ====================================================================== */
+
+    .controls {
+      margin-top: auto;
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 1. Weight Hero + Native Inertial Scrub Ruler */
+    .weight-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .weight-readout-row {
+      width: 100%;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nudge-btn {
+      width: 56px;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: var(--field);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .nudge-btn:active { background: var(--field-2); transform: scale(0.96); }
+
+    .weight-center {
+      text-align: center;
+      cursor: pointer;
+    }
+    .weight-big {
+      font-size: 52px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .weight-unit {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-2);
+      margin-left: 3px;
+    }
+    .weight-ref {
+      margin-top: 5px;
+      font-size: 13px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .weight-ref strong { color: var(--text); font-weight: 600; }
+
+    /* Horizontal Tick Ruler */
+    .ruler-wrap {
+      position: relative;
+      width: 100%;
+      height: 68px;
+      margin-top: 10px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* Subtle edge fade matching bg */
+    .ruler-wrap::before, .ruler-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 44px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .ruler-wrap::before {
+      left: 0;
+      background: linear-gradient(to right, var(--bg), transparent);
+    }
+    .ruler-wrap::after {
+      right: 0;
+      background: linear-gradient(to left, var(--bg), transparent);
+    }
+
+    .ruler-needle {
+      position: absolute;
+      left: 50%;
+      top: 4px;
+      width: 2.5px;
+      height: 44px;
+      transform: translateX(-50%);
+      background: var(--blue);
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .ruler-scroll {
+      width: 100%;
+      height: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      cursor: grab;
+    }
+    .ruler-scroll::-webkit-scrollbar { display: none; }
+    .ruler-scroll:active { cursor: grabbing; }
+
+    .ruler-track {
+      position: relative;
+      height: 100%;
+      /* 0..250 kg @ 24px/kg = 6000px + 50% padding each side */
+      width: calc(6000px + 100%);
+    }
+
+    .ruler-ticks {
+      position: absolute;
+      left: 50%;
+      top: 12px;
+      width: 6001px;
+      height: 30px;
+      /* 0.5 kg minor ticks (12px), 2.5 kg medium (60px), 5 kg major (120px) */
+      background-image:
+        repeating-linear-gradient(to right, var(--tick-major) 0, var(--tick-major) 1.5px, transparent 1.5px, transparent 120px),
+        repeating-linear-gradient(to right, var(--tick-major) 0, var(--tick-major) 1px, transparent 1px, transparent 60px),
+        repeating-linear-gradient(to right, var(--tick) 0, var(--tick) 1px, transparent 1px, transparent 12px);
+      background-size: 100% 28px, 100% 20px, 100% 13px;
+      background-position: 0 0, 0 8px, 0 15px;
+      background-repeat: no-repeat;
+    }
+
+    .ruler-labels {
+      position: absolute;
+      left: 50%;
+      bottom: 4px;
+      width: 6000px;
+      height: 18px;
+      pointer-events: none;
+    }
+    .ruler-lbl {
+      position: absolute;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ruler-target-band {
+      position: absolute;
+      top: 4px;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--green);
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.9;
+    }
+
+    .bw-display {
+      padding: 18px 16px;
+      text-align: center;
+    }
+    .bw-display .weight-big { font-size: 34px; }
+
+    /* 2. Reps Stepper + RPE Thumb Scrub Bar */
+    .pad-x { padding: 0 16px; }
+
+    .reps-bar {
+      display: grid;
+      grid-template-columns: 64px 1fr 64px;
+      align-items: center;
+      background: var(--field);
+      border-radius: 14px;
+      height: 54px;
+      overflow: hidden;
+    }
+    .reps-btn {
+      height: 100%;
+      border: none;
+      background: transparent;
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .reps-btn:active { background: var(--field-2); }
+    .reps-mid {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .reps-mid span {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-2);
+      margin-left: 4px;
+    }
+
+    /* RPE Scrub Slider */
+    .rpe-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rpe-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .rpe-val-txt {
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .rpe-hint-txt {
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    .rpe-slider {
+      position: relative;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--field);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .rpe-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: var(--green);
+      opacity: 0.24;
+      pointer-events: none;
+    }
+    .rpe-fill.amber { background: var(--amber); }
+    .rpe-fill.red { background: var(--red); }
+
+    .rpe-aim-mark {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: var(--green);
+      transform: translateX(-50%);
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    .rpe-thumb {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      width: 44px;
+      border-radius: 10px;
+      background: var(--green);
+      color: var(--green-fg);
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .rpe-thumb.amber { background: var(--amber); color: var(--amber-fg); }
+    .rpe-thumb.red { background: var(--red); color: var(--red-fg); }
+
+    .rpe-scale {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 11px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 3. Bottom Action Row */
+    .action-row {
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+    }
+    .log-btn {
+      flex: 1;
+      height: 54px;
+      border: none;
+      border-radius: 14px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .log-btn:active { opacity: 0.85; transform: scale(0.99); }
+    .log-btn.logged { background: var(--green); color: var(--green-fg); }
+
+    .nav-ex-btn {
+      width: 54px;
+      height: 54px;
+      border: none;
+      border-radius: 14px;
+      background: var(--field);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .nav-ex-btn:active { background: var(--field-2); }
+    .nav-ex-btn:disabled { opacity: 0.3; }
+
+    /* Check-in Slide (final card after last exercise) */
+    .checkin-stage {
+      padding: 12px 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+    .field-label { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 6px; }
+    .text-input, .select-input {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      background: var(--field);
+      color: var(--text);
+      font-size: 15px;
+      padding: 11px 12px;
+      outline: none;
+    }
+    .text-input:focus, .select-input:focus { box-shadow: inset 0 0 0 1.5px var(--blue); }
+    .pain-row { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+    .pain-num {
+      height: 38px;
+      border: none;
+      border-radius: 8px;
+      background: var(--field);
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pain-num.p-low { background: var(--green); color: var(--green-fg); }
+    .pain-num.p-mid { background: var(--amber); color: var(--amber-fg); }
+    .pain-num.p-high { background: var(--red); color: var(--red-fg); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Bottom Sheet */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .backdrop.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      border-radius: 16px 16px 0 0;
+      padding: 12px 16px calc(22px + var(--safe-bottom));
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+    .handle { width: 36px; height: 4px; border-radius: 2px; background: var(--handle); margin: 0 auto 14px; }
+    .sheet-title { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+
+    .list-row {
+      width: 100%;
+      padding: 13px 4px;
+      border: none;
+      border-bottom: 1px solid var(--line);
+      background: none;
+      color: var(--text);
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .list-row.current { color: var(--blue); font-weight: 600; }
+    .list-row.danger { color: var(--amber); }
+
+    .choice-row { display: grid; gap: 6px; }
+    .choice-row.c3 { grid-template-columns: repeat(3, 1fr); }
+    .choice-row.c4 { grid-template-columns: repeat(4, 1fr); }
+    .choice-btn {
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: var(--field);
+      color: var(--text-2);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .choice-btn.sel { background: var(--blue); color: #fff; }
+
+    .google-btn {
+      width: 100%;
+      height: 46px;
+      border: 1px solid var(--google-border);
+      border-radius: 10px;
+      background: var(--google-bg);
+      color: var(--google-fg);
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .subtle-btn {
+      width: 100%;
+      height: 42px;
+      border: none;
+      border-radius: 10px;
+      background: var(--field);
+      color: var(--text-2);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(54px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--toast-bg);
+      color: var(--toast-fg);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <button class="context-btn" id="btnDayPicker">
+        <span id="contextLabel">Week 2 · Day 1</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+
+      <div class="top-actions">
+        <a class="view-link" href="./">List</a>
+        <button class="icon-btn" id="btnSettings" aria-label="Settings">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="10" cy="18" r="2" fill="var(--bg)"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="ex-strip" id="exStrip"></div>
+
+    <div class="notice-bar" id="noticeBar">
+      <span id="noticeText"></span>
+      <button class="notice-btn" id="noticeAction"></button>
+    </div>
+
+    <div class="rest-strip" id="restStrip">
+      <div class="rest-left">
+        <span class="rest-time" id="restDisplay">1:30</span>
+        <span class="rest-lbl">Rest</span>
+      </div>
+      <div class="rest-btns">
+        <button class="rest-b" id="restMinus">-15s</button>
+        <button class="rest-b" id="restPlus">+15s</button>
+        <button class="rest-b" id="restSkip">Done</button>
+      </div>
+    </div>
+
+    <main class="stage" id="stage"></main>
+  </div>
+
+  <div class="backdrop" id="backdrop">
+    <div class="sheet" id="sheet"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ====================================================================== */
+    /*  CONFIG & SHARED STORAGE WITH index.html                               */
+    /* ====================================================================== */
+
+    const DEFAULT_GOOGLE_CLIENT_ID = "";
+    const DEFAULT_SHEET_ID = "";
+    const DEFAULT_API_URL = "";
+    const DEFAULT_API_KEY = "";
+
+    const SHEETS_API_BASE = "https://sheets.googleapis.com/v4/spreadsheets";
+    const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
+
+    const DAY_START_ROW = 17, DAY_STRIDE = 56, MAX_DAYS = 5;
+    const SLOTS_PER_DAY = 5, SLOT_STRIDE = 10, MAX_SETS = 6;
+
+    const PX_PER_HALF_KG = 12; // 24px per 1 kg
+    const MAX_KG = 250;
+
+    const RPE_STOPS = [
+      { v: 5,   hint: "5+ reps left" },
+      { v: 5.5, hint: "4–5 reps left" },
+      { v: 6,   hint: "4 reps left" },
+      { v: 6.5, hint: "3–4 reps left" },
+      { v: 7,   hint: "3 reps left" },
+      { v: 7.5, hint: "2–3 reps left" },
+      { v: 8,   hint: "2 reps left" },
+      { v: 8.5, hint: "1–2 reps left" },
+      { v: 9,   hint: "1 rep left" },
+      { v: 9.5, hint: "0–1 reps left" },
+      { v: 10,  hint: "Max effort" }
+    ];
+
+    const DEMO_HOME = {
+      activeWeek: 2,
+      weeks: [
+        { week: 1, label: "Week 1 · 7 Dec", doneCount: 4, totalCount: 4 },
+        { week: 2, label: "Week 2 · 14 Dec", doneCount: 0, totalCount: 4 },
+        { week: 3, label: "Week 3 · 21 Dec", doneCount: 0, totalCount: 4 },
+        { week: 4, label: "Week 4 · 28 Dec", doneCount: 0, totalCount: 4 }
+      ]
+    };
+
+    const DEMO_WEEKS = {
+      2: {
+        week: 2,
+        days: [
+          {
+            dayIndex: 0, dayRow: 17, name: "Day 1",
+            exercises: [
+              {
+                slot: 0, slotRow: 18, name: "Back Squat – Tempo (3:1:0)", swapped: false,
+                swapOptions: ["Front Squat", "Hack Squat", "Goblet Squat", "Safety Bar Squat", "Single-Leg Box Squat"],
+                note: "Tempo 3:1:0 · Warm-up: bar × 8, 32.5 × 5", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 21, setLabel: "1", lastTime: "52.5 × 6 @ 6", target: "52.5 kg", reps: "6", aim: "6.5", kg: "", rpe: "" },
+                  { row: 22, setLabel: "2", lastTime: "45 × 6 @ 5.5", target: "45 kg", reps: "6", aim: "6", kg: "", rpe: "" },
+                  { row: 23, setLabel: "3", lastTime: "45 × 6 @ 5.5", target: "45 kg", reps: "6", aim: "6", kg: "", rpe: "" }
+                ]
+              },
+              {
+                slot: 1, slotRow: 28, name: "Seated Cable Row", swapped: false,
+                swapOptions: ["Machine Row", "Chest-Supported DB Row", "TRX Row – High Angle", "Chest-Supported T-Bar Row", "Lat Pulldown"],
+                note: "", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 31, setLabel: "1", lastTime: "50 × 12 @ 6", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 32, setLabel: "2", lastTime: "52 × 12 @ 6.5", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 33, setLabel: "3", lastTime: "52 × 12 @ 6.5", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" }
+                ]
+              },
+              {
+                slot: 2, slotRow: 38, name: "Machine Chest Press", swapped: false,
+                swapOptions: ["Push-Up", "DB Bench Press", "Seated Cable Chest Press", "Smith Machine Bench Press", "Incline Bench Press"],
+                note: "", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 41, setLabel: "1", lastTime: "49.5 × 12 @ 6.5", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 42, setLabel: "2", lastTime: "49.5 × 12 @ 6.5", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 43, setLabel: "3", lastTime: "49.5 × 10 @ 9", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" }
+                ]
+              },
+              {
+                slot: 3, slotRow: 48, name: "Ab Wheel from Knees", swapped: false,
+                swapOptions: ["Body Saw", "Stir the Pot", "Band-Resisted Dead Bug", "Ab Wheel Standing", "Pallof Press"],
+                note: "", repsLabel: "Reps", isBodyweight: true,
+                sets: [
+                  { row: 51, setLabel: "1", lastTime: "8 @ 6.5", target: "Bodyweight", reps: "8", aim: "7", kg: "", rpe: "" },
+                  { row: 52, setLabel: "2", lastTime: "8 @ 6.5", target: "Bodyweight", reps: "8", aim: "7", kg: "", rpe: "" },
+                  { row: 53, setLabel: "3", lastTime: "8 @ 6.5", target: "Bodyweight", reps: "8", aim: "7", kg: "", rpe: "" }
+                ]
+              }
+            ],
+            checkin: { dateRow: 68, date: "", note: "", painScore: "", painWhere: "", worseExercise: "" }
+          },
+          {
+            dayIndex: 1, dayRow: 73, name: "Day 2",
+            exercises: [
+              {
+                slot: 0, slotRow: 74, name: "Bench Press – Long Pause (0:2:0)", swapped: false,
+                swapOptions: ["Close-Grip Bench Press", "DB Bench Press", "Push-Up", "Smith Machine Bench Press", "Incline Bench Press"],
+                note: "Tempo 0:2:0 · Warm-up: bar × 8, 27.5 × 5", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 77, setLabel: "1", lastTime: "42.5 × 8 @ 6", target: "45 kg", reps: "6", aim: "6.5", kg: "", rpe: "" },
+                  { row: 78, setLabel: "2", lastTime: "45 × 6 @ 5.5", target: "40 kg", reps: "6", aim: "6", kg: "", rpe: "" },
+                  { row: 79, setLabel: "3", lastTime: "45 × 6 @ 5.5", target: "40 kg", reps: "6", aim: "6", kg: "", rpe: "" }
+                ]
+              },
+              {
+                slot: 1, slotRow: 84, name: "Machine Shoulder Press", swapped: false,
+                swapOptions: ["Landmine Press", "Seated DB Shoulder Press", "Standing DB Shoulder Press", "Half-Kneeling Landmine Press", "Pike Push-Up"],
+                note: "", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 87, setLabel: "1", lastTime: "32 × 12 @ 10", target: "30–35 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 88, setLabel: "2", lastTime: "20 × 12 @ 9", target: "30–35 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 89, setLabel: "3", lastTime: "15 × 12 @ 8", target: "30–35 kg", reps: "11", aim: "7", kg: "", rpe: "" }
+                ]
+              },
+              {
+                slot: 2, slotRow: 94, name: "Tricep Pushdown (bar)", swapped: false,
+                swapOptions: ["DB Kickback", "Bench Dip", "Overhead Cable Extension", "Skullcrusher", "DB Skullcrusher"],
+                note: "", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 97, setLabel: "1", lastTime: "15 × 12 @ 6.5", target: "12.5–17.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 98, setLabel: "2", lastTime: "15 × 12 @ 6.5", target: "12.5–17.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 99, setLabel: "3", lastTime: "15 × 12 @ 6.5", target: "12.5–17.5 kg", reps: "11", aim: "7", kg: "", rpe: "" }
+                ]
+              },
+              {
+                slot: 3, slotRow: 104, name: "Lateral Raise", swapped: false,
+                swapOptions: ["Cable Lateral Raise", "Seated Lateral Raise", "Machine Lateral Raise", "Lean-Away Lateral Raise", "Incline Y-Raise"],
+                note: "Per dumbbell.", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 107, setLabel: "1", lastTime: "6 × 12 @ 6", target: "6–8 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 108, setLabel: "2", lastTime: "7 × 12 @ 6.5", target: "6–8 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 109, setLabel: "3", lastTime: "7 × 12 @ 6.5", target: "6–8 kg", reps: "11", aim: "7", kg: "", rpe: "" }
+                ]
+              },
+              {
+                slot: 4, slotRow: 114, name: "Half-Kneeling Pallof Press", swapped: false,
+                swapOptions: ["Bird Dog", "Pallof Press", "Suitcase Deadlift", "Side Plank from Knees", "Band-Resisted Dead Bug"],
+                note: "", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 117, setLabel: "1", lastTime: "5 × 12 @ 6.5", target: "5–10 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 118, setLabel: "2", lastTime: "7.5 × 12 @ 6.5", target: "5–10 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 119, setLabel: "3", lastTime: "7.5 × 12 @ 6.5", target: "5–10 kg", reps: "11", aim: "7", kg: "", rpe: "" }
+                ]
+              }
+            ],
+            checkin: { dateRow: 124, date: "", note: "", painScore: "", painWhere: "", worseExercise: "" }
+          },
+          {
+            dayIndex: 2, dayRow: 129, name: "Day 3",
+            exercises: [
+              {
+                slot: 0, slotRow: 130, name: "Hip Thrust Machine", swapped: false,
+                swapOptions: ["DB Hip Thrust", "Glute Bridge", "Barbell Glute Bridge", "Cable Kickback", "KB Deadlift"],
+                note: "Warm-up: 2 lighter sets", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 133, setLabel: "1", lastTime: "75 × 6 @ 6", target: "75 kg", reps: "6", aim: "6.5", kg: "", rpe: "" },
+                  { row: 134, setLabel: "2", lastTime: "65 × 6 @ 5.5", target: "65 kg", reps: "6", aim: "6", kg: "", rpe: "" },
+                  { row: 135, setLabel: "3", lastTime: "65 × 6 @ 5.5", target: "65 kg", reps: "6", aim: "6", kg: "", rpe: "" }
+                ]
+              },
+              {
+                slot: 1, slotRow: 140, name: "Lying Leg Curl", swapped: false,
+                swapOptions: ["Seated Leg Curl", "Swiss Ball Leg Curl", "Assisted Nordic Curl", "Slider Leg Curl", "Single-Leg Leg Curl"],
+                note: "", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 143, setLabel: "1", lastTime: "39 × 12 @ 7.5", target: "37.5–42.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 144, setLabel: "2", lastTime: "37 × 12 @ 6.5", target: "37.5–42.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 145, setLabel: "3", lastTime: "37 × 12 @ 6.5", target: "37.5–42.5 kg", reps: "11", aim: "7", kg: "", rpe: "" }
+                ]
+              }
+            ],
+            checkin: { dateRow: 180, date: "", note: "", painScore: "", painWhere: "", worseExercise: "" }
+          },
+          {
+            dayIndex: 3, dayRow: 185, name: "Day 4",
+            exercises: [
+              {
+                slot: 0, slotRow: 186, name: "Straight-Arm Pulldown", swapped: false,
+                swapOptions: ["Assisted Pull-Up Machine", "Band-Assisted Pull-Up", "Lat Pulldown", "Chin-Up", "Chest-Supported DB Row"],
+                note: "", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 189, setLabel: "1", lastTime: "21.5 × 12 @ 6.5", target: "20–25 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 190, setLabel: "2", lastTime: "21.5 × 12 @ 6.5", target: "20–25 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 191, setLabel: "3", lastTime: "21.5 × 12 @ 6.5", target: "20–25 kg", reps: "11", aim: "7", kg: "", rpe: "" }
+                ]
+              },
+              {
+                slot: 1, slotRow: 196, name: "Machine Preacher Curl", swapped: false,
+                swapOptions: ["Cable Curl", "DB Curl", "EZ Bar Curl", "Hammer Curl", "Bayesian Cable Curl"],
+                note: "", repsLabel: "Reps", isBodyweight: false,
+                sets: [
+                  { row: 219, setLabel: "1", lastTime: "27.5 × 12 @ 7", target: "27.5–32.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 220, setLabel: "2", lastTime: "27.5 × 12 @ 8", target: "27.5–32.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
+                  { row: 221, setLabel: "3", lastTime: "25 × 12 @ 7", target: "27.5–32.5 kg", reps: "11", aim: "7", kg: "", rpe: "" }
+                ]
+              }
+            ],
+            checkin: { dateRow: 236, date: "", note: "", painScore: "", painWhere: "", worseExercise: "" }
+          }
+        ]
+      }
+    };
+
+    function extractSheetId(input) {
+      if (!input) return "";
+      const m = String(input).trim().match(/\/d\/([a-zA-Z0-9-_]+)/);
+      return m ? m[1] : String(input).trim();
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("clientId")) localStorage.setItem("wibo_google_client_id", urlParams.get("clientId").trim());
+    if (urlParams.get("sheet")) localStorage.setItem("wibo_sheet_id", extractSheetId(urlParams.get("sheet")));
+    if (urlParams.get("api")) localStorage.setItem("wibo_api_url", urlParams.get("api").trim());
+
+    const state = {
+      googleClientId: localStorage.getItem("wibo_google_client_id") || DEFAULT_GOOGLE_CLIENT_ID,
+      sheetId: localStorage.getItem("wibo_sheet_id") || DEFAULT_SHEET_ID,
+      accessToken: sessionStorage.getItem("wibo_access_token") || "",
+      tokenExpiry: Number(sessionStorage.getItem("wibo_token_expiry") || "0"),
+      apiUrl: localStorage.getItem("wibo_api_url") || DEFAULT_API_URL,
+      apiKey: localStorage.getItem("wibo_api_key") || DEFAULT_API_KEY,
+      restDefaultSec: Number(localStorage.getItem("wibo_rest_sec")) || 90,
+      themePref: localStorage.getItem("wibo_theme") || "system",
+      home: JSON.parse(JSON.stringify(DEMO_HOME)),
+      weekNum: 2,
+      weekData: null,
+      dayIndex: 0,
+      exIndex: 0,   // 0..exercises.length (last index = check-in slide)
+      setIndex: 0,
+      draftKg: 50,
+      draftReps: 6,
+      draftRpe: 6.5,
+      restRemaining: 0,
+      restInterval: null,
+      pendingQueue: JSON.parse(localStorage.getItem("wibo_queue") || "[]")
+    };
+
+    /* ====================================================================== */
+    /*  THEME                                                                 */
+    /* ====================================================================== */
+
+    const systemLightMql = window.matchMedia("(prefers-color-scheme: light)");
+    function applyTheme(pref = state.themePref) {
+      state.themePref = pref;
+      const eff = pref === "system" ? (systemLightMql.matches ? "light" : "dark") : pref;
+      document.documentElement.dataset.theme = eff;
+      document.getElementById("metaThemeColor").setAttribute("content", eff === "light" ? "#ffffff" : "#000000");
+    }
+    systemLightMql.addEventListener("change", () => { if (state.themePref === "system") applyTheme("system"); });
+    applyTheme();
+
+    /* ====================================================================== */
+    /*  GOOGLE OAUTH + SHEETS API v4 (identical contract to index.html)       */
+    /* ====================================================================== */
+
+    function backendMode() {
+      if (state.googleClientId && state.sheetId) return "google-oauth";
+      if (state.apiUrl) return "gas-url";
+      return "demo";
+    }
+    function hasValidGoogleToken() {
+      return Boolean(state.accessToken) && Date.now() < (state.tokenExpiry - 30000);
+    }
+    function isLive() {
+      const m = backendMode();
+      return m === "google-oauth" ? hasValidGoogleToken() : m === "gas-url";
+    }
+
+    let tokenClient = null, pendingAuth = [];
+    function requestGoogleSignIn(promptMode = "") {
+      return new Promise((resolve, reject) => {
+        if (!state.googleClientId) return reject(new Error("Add a Google Client ID in Settings"));
+        if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) {
+          return reject(new Error("Google Sign-In is still loading — try again"));
+        }
+        pendingAuth.push({ resolve, reject });
+        if (!tokenClient || tokenClient._cid !== state.googleClientId) {
+          tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: state.googleClientId,
+            scope: SHEETS_SCOPE,
+            callback: (resp) => {
+              const waiters = pendingAuth.splice(0);
+              if (resp.error) return waiters.forEach(w => w.reject(new Error(resp.error_description || resp.error)));
+              state.accessToken = resp.access_token;
+              state.tokenExpiry = Date.now() + (Number(resp.expires_in || 3500) * 1000);
+              sessionStorage.setItem("wibo_access_token", state.accessToken);
+              sessionStorage.setItem("wibo_token_expiry", String(state.tokenExpiry));
+              updateNotice();
+              waiters.forEach(w => w.resolve(state.accessToken));
+            },
+            error_callback: (err) => {
+              const waiters = pendingAuth.splice(0);
+              waiters.forEach(w => w.reject(new Error((err && err.message) || "Sign-in cancelled")));
+            }
+          });
+          tokenClient._cid = state.googleClientId;
+        }
+        tokenClient.requestAccessToken({ prompt: promptMode });
+      });
+    }
+
+    async function sheetsFetch(path, options = {}) {
+      if (!hasValidGoogleToken()) {
+        updateNotice();
+        const err = new Error("SESSION_EXPIRED"); err.code = 401; throw err;
+      }
+      const res = await fetch(`${SHEETS_API_BASE}/${encodeURIComponent(state.sheetId)}${path}`, {
+        ...options,
+        headers: { "Authorization": "Bearer " + state.accessToken, "Content-Type": "application/json", ...(options.headers || {}) }
+      });
+      if (res.status === 401) {
+        state.accessToken = ""; state.tokenExpiry = 0;
+        sessionStorage.removeItem("wibo_access_token"); sessionStorage.removeItem("wibo_token_expiry");
+        updateNotice();
+        const err = new Error("SESSION_EXPIRED"); err.code = 401; throw err;
+      }
+      const json = await res.json();
+      if (!res.ok) throw new Error((json.error && json.error.message) || ("Error " + res.status));
+      return json;
+    }
+
+    function cell(g, r, c) { return (g && g[r] && g[r][c] != null) ? String(g[r][c]) : ""; }
+    function isoTodayLocal() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    async function sheetsGetHome() {
+      const q = new URLSearchParams({ valueRenderOption: "FORMATTED_VALUE" });
+      q.append("ranges", "Home!A1:J28");
+      const json = await sheetsFetch("/values:batchGet?" + q.toString());
+      const disp = (json.valueRanges && json.valueRanges[0] && json.valueRanges[0].values) || [];
+      const activeWeek = Number(cell(disp, 0, 9)) || 1;
+      const weeks = [];
+      for (let r = 6; r <= 19; r++) {
+        const label = cell(disp, r, 1).trim();
+        const dots = cell(disp, r, 5).trim();
+        if (!label) continue;
+        weeks.push({
+          week: Number(cell(disp, r, 8)) || (r - 5),
+          label: label.replace(/^▶\s*/, ""),
+          doneCount: (dots.match(/●/g) || []).length,
+          totalCount: (dots.match(/[●○]/g) || []).length
+        });
+      }
+      return { activeWeek, weeks };
+    }
+
+    async function sheetsGetWeek(weekNum) {
+      const sheetName = `'Week ${weekNum}'`;
+      const lastRow = DAY_START_ROW + MAX_DAYS * DAY_STRIDE;
+      const qDisp = new URLSearchParams({ valueRenderOption: "FORMATTED_VALUE" });
+      qDisp.append("ranges", `${sheetName}!A1:H${lastRow}`);
+      qDisp.append("ranges", "Lists!A1:I25");
+      const qForm = new URLSearchParams({ valueRenderOption: "FORMULA" });
+      qForm.append("ranges", `${sheetName}!E1:E${lastRow}`);
+
+      const [dispJson, formJson] = await Promise.all([
+        sheetsFetch("/values:batchGet?" + qDisp.toString()),
+        sheetsFetch("/values:batchGet?" + qForm.toString())
+      ]);
+      const disp = (dispJson.valueRanges && dispJson.valueRanges[0] && dispJson.valueRanges[0].values) || [];
+      const swapLists = (dispJson.valueRanges && dispJson.valueRanges[1] && dispJson.valueRanges[1].values) || [];
+      const repsFormulas = (formJson.valueRanges && formJson.valueRanges[0] && formJson.valueRanges[0].values) || [];
+
+      const days = [];
+      for (let d = 0; d < MAX_DAYS; d++) {
+        const dayRow = DAY_START_ROW + d * DAY_STRIDE;
+        const dayName = cell(disp, dayRow - 1, 1).trim();
+        if (!dayName) continue;
+        const exercises = [];
+        for (let s = 0; s < SLOTS_PER_DAY; s++) {
+          const slotRow = dayRow + 1 + s * SLOT_STRIDE;
+          const exName = cell(disp, slotRow - 1, 1).trim();
+          if (!exName) continue;
+          const swapVal = cell(disp, slotRow - 1, 5).trim();
+          const note = cell(disp, slotRow, 1).trim();
+          const repsLabel = (cell(disp, slotRow + 1, 4).trim() || "Reps").replace(/\n/g, " ");
+          const listRow = swapLists[d * SLOTS_PER_DAY + s] || [];
+          const swapOptions = listRow.slice(1).map(v => String(v || "").trim()).filter(v => v && v !== "Swap exercise");
+          const sets = [];
+          for (let i = 0; i < MAX_SETS; i++) {
+            const setRow = slotRow + 3 + i;
+            const setLabel = cell(disp, setRow - 1, 1).trim();
+            if (!setLabel) continue;
+            sets.push({
+              row: setRow, setLabel,
+              lastTime: (cell(disp, setRow - 1, 2).trim() || "–").replace(/\n/g, " "),
+              target: cell(disp, setRow - 1, 3).trim().replace(/\n/g, " "),
+              reps: cell(disp, setRow - 1, 4).trim(),
+              repsCustom: !cell(repsFormulas, setRow - 1, 0).startsWith("=") && cell(disp, setRow - 1, 4).trim() !== "",
+              aim: cell(disp, setRow - 1, 5).trim(),
+              kg: cell(disp, setRow - 1, 6).trim(),
+              rpe: cell(disp, setRow - 1, 7).trim()
+            });
+          }
+          exercises.push({
+            slot: s, slotRow, name: exName,
+            swapped: swapVal !== "" && swapVal !== "Swap exercise",
+            swapOptions, note, repsLabel,
+            isBodyweight: sets.length > 0 && /body\s*weight/i.test(sets[0].target),
+            sets
+          });
+        }
+        const dateRow = dayRow + 51;
+        days.push({
+          dayIndex: d, dayRow, name: dayName, exercises,
+          checkin: {
+            dateRow,
+            date: cell(disp, dateRow - 1, 4).trim(),
+            note: cell(disp, dayRow + 51, 4).trim(),
+            painScore: cell(disp, dayRow + 52, 4).trim(),
+            painWhere: cell(disp, dayRow + 52, 5).trim(),
+            worseExercise: cell(disp, dayRow + 53, 4).trim()
+          }
+        });
+      }
+      return { week: weekNum, days };
+    }
+
+    async function apiGet(action, params = {}) {
+      const m = backendMode();
+      if (m === "google-oauth" && hasValidGoogleToken()) {
+        return action === "home" ? await sheetsGetHome() : await sheetsGetWeek(params.n);
+      }
+      if (m === "gas-url") {
+        const q = new URLSearchParams({ action, ...params });
+        if (state.apiKey) q.set("key", state.apiKey);
+        const json = await (await fetch(state.apiUrl + "?" + q.toString())).json();
+        if (!json.ok) throw new Error(json.error);
+        return json.data;
+      }
+      return JSON.parse(JSON.stringify(action === "home" ? DEMO_HOME : (DEMO_WEEKS[params.n] || DEMO_WEEKS[2])));
+    }
+
+    async function apiPost(action, payload) {
+      const m = backendMode();
+      if (m === "google-oauth") {
+        const sheetName = `'Week ${Number(payload.week)}'`;
+        if (action === "saveSet") {
+          const row = Number(payload.row);
+          const data = [];
+          if (payload.kg !== undefined) {
+            const v = payload.kg === "" || payload.kg === null ? "" : Number(payload.kg);
+            data.push({ range: `${sheetName}!G${row}`, values: [[isNaN(v) ? "" : v]] });
+          }
+          if (payload.rpe !== undefined) {
+            const v = payload.rpe === "" ? "" : (payload.rpe === "N/A" ? "N/A" : Number(payload.rpe));
+            data.push({ range: `${sheetName}!H${row}`, values: [[v]] });
+          }
+          if (payload.repsChanged && payload.reps !== "") {
+            data.push({ range: `${sheetName}!E${row}`, values: [[Number(payload.reps) || payload.reps]] });
+          }
+          if (payload.stampDate && payload.dateRow) {
+            data.push({ range: `${sheetName}!E${payload.dateRow}`, values: [[isoTodayLocal()]] });
+          }
+          await sheetsFetch("/values:batchUpdate", { method: "POST", body: JSON.stringify({ valueInputOption: "USER_ENTERED", data }) });
+          return { ok: true };
+        }
+        if (action === "swapExercise") {
+          const val = payload.exercise && payload.exercise !== "Swap exercise" ? String(payload.exercise) : "Swap exercise";
+          const range = encodeURIComponent(`${sheetName}!F${Number(payload.slotRow)}`);
+          await sheetsFetch(`/values/${range}?valueInputOption=USER_ENTERED`, { method: "PUT", body: JSON.stringify({ values: [[val]] }) });
+          return await sheetsGetWeek(Number(payload.week));
+        }
+        if (action === "saveCheckin") {
+          const dayRow = DAY_START_ROW + Number(payload.dayIndex) * DAY_STRIDE;
+          const data = [
+            { range: `${sheetName}!E${dayRow + 51}`, values: [[payload.date || ""]] },
+            { range: `${sheetName}!E${dayRow + 52}`, values: [[payload.note || ""]] },
+            { range: `${sheetName}!E${dayRow + 53}`, values: [[payload.painScore === "" ? "" : Number(payload.painScore)]] },
+            { range: `${sheetName}!F${dayRow + 53}`, values: [[payload.painWhere || ""]] },
+            { range: `${sheetName}!E${dayRow + 54}`, values: [[payload.worseExercise || ""]] }
+          ];
+          await sheetsFetch("/values:batchUpdate", { method: "POST", body: JSON.stringify({ valueInputOption: "USER_ENTERED", data }) });
+          return { ok: true };
+        }
+      }
+      if (m === "gas-url") {
+        const res = await fetch(state.apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action, ...payload, ...(state.apiKey ? { key: state.apiKey } : {}) })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error);
+        return json.data;
+      }
+      return { ok: true, demo: true };
+    }
+
+    async function syncOrQueue(action, payload) {
+      if (backendMode() === "demo") return { ok: true };
+      try { return await apiPost(action, payload); }
+      catch (err) {
+        state.pendingQueue.push({ action, payload, ts: Date.now() });
+        localStorage.setItem("wibo_queue", JSON.stringify(state.pendingQueue));
+        updateNotice();
+        showToast(err.code === 401 ? "Sign in to sync" : "Saved offline");
+        return null;
+      }
+    }
+
+    async function flushQueue() {
+      if (!state.pendingQueue.length || !isLive()) return;
+      const rem = [];
+      for (const item of state.pendingQueue) {
+        try { await apiPost(item.action, item.payload); } catch (_) { rem.push(item); }
+      }
+      state.pendingQueue = rem;
+      localStorage.setItem("wibo_queue", JSON.stringify(rem));
+      updateNotice();
+      if (!rem.length) showToast("Synced");
+    }
+    window.addEventListener("online", flushQueue);
+
+    /* ====================================================================== */
+    /*  HELPERS                                                               */
+    /* ====================================================================== */
+
+    function parseTargetRange(str) {
+      if (!str || /body/i.test(str)) return { low: 0, high: 0, defaultKg: 0 };
+      const nums = str.match(/\d+(?:\.\d+)?/g);
+      if (!nums) return { low: 0, high: 0, defaultKg: 0 };
+      const low = parseFloat(nums[0]);
+      const high = nums[1] ? parseFloat(nums[1]) : low;
+      return { low, high, defaultKg: low };
+    }
+
+    function rpeStatus(rpe, aim) {
+      if (!rpe) return "";
+      if (rpe === "N/A") return "na";
+      const r = parseFloat(rpe), a = parseFloat(aim);
+      if (isNaN(r) || isNaN(a)) return "green";
+      const d = Math.abs(r - a);
+      return d <= 0.5 ? "green" : d <= 1.5 ? "amber" : "red";
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function escapeAttr(s) { return escapeHtml(s).replace(/"/g, "&quot;"); }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function haptic(ms = 6) {
+      if (navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {}
+    }
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+        g.gain.setValueAtTime(0.16, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.3);
+      } catch (_) {}
+      haptic([90, 50, 90]);
+    }
+
+    /* ====================================================================== */
+    /*  REST TIMER                                                            */
+    /* ====================================================================== */
+
+    function startRest(sec = state.restDefaultSec) {
+      clearInterval(state.restInterval);
+      state.restRemaining = sec;
+      renderRest();
+      document.getElementById("restStrip").classList.add("visible");
+      state.restInterval = setInterval(() => {
+        state.restRemaining--;
+        if (state.restRemaining <= 0) {
+          stopRest();
+          playChime();
+          showToast("Rest complete");
+          return;
+        }
+        renderRest();
+      }, 1000);
+    }
+    function stopRest() {
+      clearInterval(state.restInterval);
+      state.restRemaining = 0;
+      document.getElementById("restStrip").classList.remove("visible");
+    }
+    function renderRest() {
+      const m = Math.floor(state.restRemaining / 60);
+      const s = String(state.restRemaining % 60).padStart(2, "0");
+      document.getElementById("restDisplay").textContent = `${m}:${s}`;
+    }
+    document.getElementById("restMinus").onclick = () => { state.restRemaining = Math.max(5, state.restRemaining - 15); renderRest(); };
+    document.getElementById("restPlus").onclick = () => { state.restRemaining += 15; renderRest(); };
+    document.getElementById("restSkip").onclick = stopRest;
+
+    /* ====================================================================== */
+    /*  SYNC DRAFT CONTROLS WITH ACTIVE SET                                   */
+    /* ====================================================================== */
+
+    function currentDay() { return state.weekData && state.weekData.days[state.dayIndex]; }
+
+    function selectExercise(idx, autoPickSet = true) {
+      const day = currentDay();
+      if (!day) return;
+      state.exIndex = Math.max(0, Math.min(idx, day.exercises.length));
+      if (state.exIndex < day.exercises.length) {
+        const ex = day.exercises[state.exIndex];
+        if (autoPickSet) {
+          const firstUnlogged = ex.sets.findIndex(s => !s.rpe);
+          state.setIndex = firstUnlogged !== -1 ? firstUnlogged : ex.sets.length - 1;
+        } else {
+          state.setIndex = Math.min(state.setIndex, ex.sets.length - 1);
+        }
+        loadDraftFromSet(ex, ex.sets[state.setIndex]);
+      }
+      render();
+    }
+
+    function selectSet(sIdx) {
+      const day = currentDay();
+      const ex = day && day.exercises[state.exIndex];
+      if (!ex) return;
+      state.setIndex = Math.max(0, Math.min(sIdx, ex.sets.length - 1));
+      loadDraftFromSet(ex, ex.sets[state.setIndex]);
+      render();
+    }
+
+    function loadDraftFromSet(ex, set) {
+      const prevSet = state.setIndex > 0 ? ex.sets[state.setIndex - 1] : null;
+      const target = parseTargetRange(set.target);
+      if (set.kg !== "") {
+        state.draftKg = parseFloat(set.kg) || 0;
+      } else if (target.defaultKg > 0) {
+        state.draftKg = target.defaultKg;
+      } else if (prevSet && prevSet.kg !== "") {
+        state.draftKg = parseFloat(prevSet.kg) || 0;
+      } else {
+        state.draftKg = 0;
+      }
+      state.draftReps = parseInt(set.reps, 10) || 10;
+      const rpeVal = set.rpe && set.rpe !== "N/A" ? parseFloat(set.rpe) : parseFloat(set.aim);
+      state.draftRpe = isNaN(rpeVal) ? 7 : Math.min(10, Math.max(5, Math.round(rpeVal * 2) / 2));
+    }
+
+    /* ====================================================================== */
+    /*  NOTICE BAR                                                            */
+    /* ====================================================================== */
+
+    function updateNotice() {
+      const bar = document.getElementById("noticeBar");
+      const text = document.getElementById("noticeText");
+      const btn = document.getElementById("noticeAction");
+      const m = backendMode();
+      if (m === "google-oauth" && !hasValidGoogleToken()) {
+        text.textContent = state.pendingQueue.length ? `${state.pendingQueue.length} unsaved change(s)` : "Sign in to sync your sheet";
+        btn.textContent = "Sign in";
+        btn.onclick = async () => {
+          try { await requestGoogleSignIn(""); await flushQueue(); await boot(); }
+          catch (e) { showToast(e.message); }
+        };
+        bar.classList.add("visible");
+      } else if (state.pendingQueue.length > 0) {
+        text.textContent = `${state.pendingQueue.length} waiting to sync`;
+        btn.textContent = "Retry";
+        btn.onclick = flushQueue;
+        bar.classList.add("visible");
+      } else {
+        bar.classList.remove("visible");
+      }
+    }
+
+    /* ====================================================================== */
+    /*  RENDER STAGE                                                          */
+    /* ====================================================================== */
+
+    function render() {
+      updateNotice();
+      const day = currentDay();
+      if (!day) return;
+
+      document.getElementById("contextLabel").textContent = `Week ${state.weekNum} · ${day.name}`;
+
+      // Segmented exercise progress bar (includes Check-in as final segment)
+      const strip = document.getElementById("exStrip");
+      const totalSegs = day.exercises.length + 1;
+      strip.innerHTML = Array.from({ length: totalSegs }, (_, i) => {
+        const isDone = i < day.exercises.length
+          ? day.exercises[i].sets.every(s => Boolean(s.rpe))
+          : Boolean(day.checkin.date && day.checkin.painScore !== "");
+        const cls = i === state.exIndex ? "active" : (isDone ? "done" : "");
+        return `<button class="ex-seg ${cls}" data-seg="${i}" aria-label="Step ${i + 1}"></button>`;
+      }).join("");
+      strip.querySelectorAll("[data-seg]").forEach(b => {
+        b.onclick = () => selectExercise(Number(b.dataset.seg), true);
+      });
+
+      const stage = document.getElementById("stage");
+      if (state.exIndex >= day.exercises.length) {
+        renderCheckinSlide(stage, day);
+        return;
+      }
+
+      const ex = day.exercises[state.exIndex];
+      const set = ex.sets[state.setIndex];
+      const target = parseTargetRange(set.target);
+      const stepNudge = state.draftKg < 15 && target.high < 15 ? 1 : 2.5;
+      const rpeCls = rpeStatus(state.draftRpe, set.aim);
+      const rpeInfo = RPE_STOPS.find(x => x.v === state.draftRpe) || RPE_STOPS[4];
+      const aimNum = parseFloat(set.aim);
+      const aimPct = !isNaN(aimNum) ? ((aimNum - 5) / 5) * 100 : null;
+      const curPct = ((state.draftRpe - 5) / 5) * 100;
+      const canSwap = ex.swapOptions && ex.swapOptions.length > 0;
+
+      // Target green band on ruler
+      let targetBandHtml = "";
+      if (target.low > 0) {
+        const leftPx = target.low * (PX_PER_HALF_KG * 2);
+        const widthPx = Math.max(8, (target.high - target.low) * (PX_PER_HALF_KG * 2));
+        targetBandHtml = `<div class="ruler-target-band" style="left:calc(50% + ${leftPx - (widthPx === 8 ? 4 : 0)}px);width:${widthPx}px;"></div>`;
+      }
+
+      // Ruler 5kg labels (0..250)
+      let labelsHtml = "";
+      for (let k = 0; k <= MAX_KG; k += 5) {
+        labelsHtml += `<span class="ruler-lbl" style="left:${k * PX_PER_HALF_KG * 2}px">${k}</span>`;
+      }
+
+      stage.innerHTML = `
+        <div class="ex-stage" id="swipeArea">
+          <div class="ex-nav-row">
+            <h1 class="ex-title">${escapeHtml(ex.name)}</h1>
+            ${canSwap ? `<button class="ex-swap" id="btnSwap">Swap</button>` : ""}
+          </div>
+          ${ex.note ? `<div class="ex-cue">${escapeHtml(ex.note)}</div>` : ""}
+
+          <div class="set-pills">
+            ${ex.sets.map((s, i) => {
+              const st = rpeStatus(s.rpe, s.aim);
+              const val = s.rpe
+                ? (s.rpe === "N/A" ? "Skipped" : `${ex.isBodyweight ? "BW" : (s.kg || "–") + "kg"} × ${s.reps} @${s.rpe}`)
+                : `${s.target || "–"}`;
+              return `
+                <button class="set-pill ${i === state.setIndex ? "active" : ""}" data-set="${i}">
+                  <span class="sp-top">
+                    <span>Set ${escapeHtml(s.setLabel)}</span>
+                    ${st ? `<span class="sp-dot ${st}"></span>` : ""}
+                  </span>
+                  <span class="sp-val">${escapeHtml(val)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="controls">
+          ${ex.isBodyweight ? `
+            <div class="bw-display">
+              <div class="weight-big">Bodyweight</div>
+              <div class="weight-ref">Last ${escapeHtml(set.lastTime || "–")}</div>
+            </div>
+          ` : `
+            <div class="weight-block">
+              <div class="weight-readout-row">
+                <button class="nudge-btn" id="btnKgDown">−${stepNudge}</button>
+                <div class="weight-center" id="btnKgType">
+                  <span class="weight-big" id="kgNum">${formatKg(state.draftKg)}</span><span class="weight-unit">kg</span>
+                  <div class="weight-ref">Target <strong>${escapeHtml(set.target || "–")}</strong> · Last ${escapeHtml(set.lastTime || "–")}</div>
+                </div>
+                <button class="nudge-btn" id="btnKgUp">+${stepNudge}</button>
+              </div>
+
+              <div class="ruler-wrap">
+                <div class="ruler-needle"></div>
+                <div class="ruler-scroll" id="rulerScroll">
+                  <div class="ruler-track">
+                    ${targetBandHtml}
+                    <div class="ruler-ticks"></div>
+                    <div class="ruler-labels">${labelsHtml}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `}
+
+          <div class="pad-x">
+            <div class="reps-bar">
+              <button class="reps-btn" id="btnRepsDown">−</button>
+              <div class="reps-mid"><strong id="repsNum">${state.draftReps}</strong><span>${escapeHtml(ex.repsLabel.toLowerCase())}</span></div>
+              <button class="reps-btn" id="btnRepsUp">+</button>
+            </div>
+          </div>
+
+          <div class="pad-x rpe-wrap">
+            <div class="rpe-top">
+              <span class="rpe-val-txt" id="rpeLabel">RPE ${state.draftRpe}</span>
+              <span class="rpe-hint-txt" id="rpeHint">${rpeInfo.hint}${set.aim ? ` · Aim ${escapeHtml(set.aim)}` : ""}</span>
+            </div>
+            <div class="rpe-slider" id="rpeSlider">
+              <div class="rpe-fill ${rpeCls}" id="rpeFill" style="width:${curPct}%"></div>
+              ${aimPct !== null ? `<div class="rpe-aim-mark" style="left:${aimPct}%"></div>` : ""}
+              <div class="rpe-thumb ${rpeCls}" id="rpeThumb" style="left:clamp(24px, ${curPct}%, calc(100% - 24px))">${state.draftRpe}</div>
+            </div>
+            <div class="rpe-scale"><span>5 Easy</span><span>7</span><span>8</span><span>9</span><span>10 Max</span></div>
+          </div>
+
+          <div class="action-row">
+            <button class="nav-ex-btn" id="btnPrevEx" ${state.exIndex === 0 ? "disabled" : ""} aria-label="Previous exercise">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="log-btn ${set.rpe ? "logged" : ""}" id="btnLogSet">
+              ${set.rpe ? `Update Set ${escapeHtml(set.setLabel)}` : `Log Set ${escapeHtml(set.setLabel)}`}
+            </button>
+            <button class="nav-ex-btn" id="btnNextEx" aria-label="Next exercise">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      `;
+
+      bindExerciseControls(day, ex, set, stepNudge);
+    }
+
+    function formatKg(v) {
+      return Number.isInteger(v) ? String(v) : v.toFixed(1);
+    }
+
+    function bindExerciseControls(day, ex, set, stepNudge) {
+      // Set pills
+      document.querySelectorAll(".set-pill").forEach(b => {
+        b.onclick = () => selectSet(Number(b.dataset.set));
+      });
+
+      // Swipe left/right on upper exercise area to switch exercises
+      const swipeArea = document.getElementById("swipeArea");
+      let sx = 0, sy = 0;
+      swipeArea.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      swipeArea.addEventListener("touchend", e => {
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) selectExercise(state.exIndex + 1, true);
+          else if (state.exIndex > 0) selectExercise(state.exIndex - 1, true);
+        }
+      }, { passive: true });
+
+      // Weight scrub ruler
+      if (!ex.isBodyweight) {
+        const scroller = document.getElementById("rulerScroll");
+        const kgNum = document.getElementById("kgNum");
+        const targetScroll = state.draftKg * (PX_PER_HALF_KG * 2);
+        scroller.scrollLeft = targetScroll;
+
+        let snapTimer = null;
+        let lastHapticVal = state.draftKg;
+        let programmatic = false;
+
+        scroller.addEventListener("scroll", () => {
+          if (programmatic) return;
+          const rawKg = scroller.scrollLeft / (PX_PER_HALF_KG * 2);
+          const snapped = Math.max(0, Math.min(MAX_KG, Math.round(rawKg * 2) / 2));
+          if (snapped !== state.draftKg) {
+            state.draftKg = snapped;
+            kgNum.textContent = formatKg(snapped);
+            if (Math.abs(snapped - lastHapticVal) >= 2.5) {
+              haptic(4);
+              lastHapticVal = snapped;
+            }
+          }
+          clearTimeout(snapTimer);
+          snapTimer = setTimeout(() => {
+            const exact = state.draftKg * (PX_PER_HALF_KG * 2);
+            if (Math.abs(scroller.scrollLeft - exact) > 1) {
+              scroller.scrollTo({ left: exact, behavior: "smooth" });
+            }
+          }, 110);
+        }, { passive: true });
+
+        // Mouse drag support for desktop testing too
+        let dragging = false, dragX = 0, dragStartScroll = 0;
+        scroller.addEventListener("mousedown", e => {
+          dragging = true; dragX = e.clientX; dragStartScroll = scroller.scrollLeft;
+        });
+        window.addEventListener("mousemove", e => {
+          if (!dragging) return;
+          scroller.scrollLeft = dragStartScroll - (e.clientX - dragX);
+        });
+        window.addEventListener("mouseup", () => { dragging = false; });
+
+        const nudge = (delta) => {
+          state.draftKg = Math.max(0, Math.min(MAX_KG, Math.round((state.draftKg + delta) * 2) / 2));
+          kgNum.textContent = formatKg(state.draftKg);
+          programmatic = true;
+          scroller.scrollTo({ left: state.draftKg * (PX_PER_HALF_KG * 2), behavior: "smooth" });
+          setTimeout(() => { programmatic = false; }, 220);
+          haptic(6);
+        };
+        document.getElementById("btnKgDown").onclick = () => nudge(-stepNudge);
+        document.getElementById("btnKgUp").onclick = () => nudge(stepNudge);
+
+        // Tap big number if user wants to type an exact weight
+        document.getElementById("btnKgType").onclick = () => {
+          const val = prompt("Weight (kg)", formatKg(state.draftKg));
+          if (val !== null && !isNaN(parseFloat(val))) {
+            nudge(parseFloat(val) - state.draftKg);
+          }
+        };
+      }
+
+      // Reps stepper
+      const repsNum = document.getElementById("repsNum");
+      document.getElementById("btnRepsDown").onclick = () => {
+        state.draftReps = Math.max(1, state.draftReps - 1);
+        repsNum.textContent = state.draftReps;
+        haptic(5);
+      };
+      document.getElementById("btnRepsUp").onclick = () => {
+        state.draftReps = Math.min(100, state.draftReps + 1);
+        repsNum.textContent = state.draftReps;
+        haptic(5);
+      };
+
+      // RPE continuous thumb-scrub slider
+      const slider = document.getElementById("rpeSlider");
+      const fill = document.getElementById("rpeFill");
+      const thumb = document.getElementById("rpeThumb");
+      const lbl = document.getElementById("rpeLabel");
+      const hint = document.getElementById("rpeHint");
+
+      const updateRpeFromClientX = (clientX) => {
+        const rect = slider.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const val = 5 + Math.round(ratio * 10) * 0.5;
+        if (val !== state.draftRpe) {
+          state.draftRpe = val;
+          haptic(5);
+        }
+        const pct = ((val - 5) / 5) * 100;
+        const cls = rpeStatus(val, set.aim);
+        const info = RPE_STOPS.find(x => x.v === val) || RPE_STOPS[4];
+        fill.style.width = pct + "%";
+        fill.className = "rpe-fill " + cls;
+        thumb.style.left = `clamp(24px, ${pct}%, calc(100% - 24px))`;
+        thumb.className = "rpe-thumb " + cls;
+        thumb.textContent = val;
+        lbl.textContent = `RPE ${val}`;
+        hint.textContent = info.hint + (set.aim ? ` · Aim ${set.aim}` : "");
+      };
+
+      let scrubbing = false;
+      slider.addEventListener("pointerdown", e => {
+        scrubbing = true;
+        slider.setPointerCapture(e.pointerId);
+        updateRpeFromClientX(e.clientX);
+      });
+      slider.addEventListener("pointermove", e => { if (scrubbing) updateRpeFromClientX(e.clientX); });
+      slider.addEventListener("pointerup", () => { scrubbing = false; });
+      slider.addEventListener("pointercancel", () => { scrubbing = false; });
+
+      // Swap button
+      const swapBtn = document.getElementById("btnSwap");
+      if (swapBtn) swapBtn.onclick = () => openSwapSheet(ex);
+
+      // Prev / Next exercise
+      document.getElementById("btnPrevEx").onclick = () => selectExercise(state.exIndex - 1, true);
+      document.getElementById("btnNextEx").onclick = () => selectExercise(state.exIndex + 1, true);
+
+      // Primary Log Set button -> save, start rest, advance to next unlogged set!
+      document.getElementById("btnLogSet").onclick = async () => {
+        const repsChanged = String(state.draftReps) !== String(set.reps);
+        set.kg = ex.isBodyweight ? "" : formatKg(state.draftKg);
+        set.reps = String(state.draftReps);
+        if (repsChanged) set.repsCustom = true;
+        set.rpe = String(state.draftRpe);
+
+        const stampDate = !day.checkin.date;
+        if (stampDate) {
+          day.checkin.date = new Date().toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
+        }
+
+        haptic(14);
+        startRest(state.restDefaultSec);
+
+        // Save in background while advancing smoothly
+        syncOrQueue("saveSet", {
+          week: state.weekNum,
+          dayIndex: day.dayIndex,
+          row: set.row,
+          kg: set.kg,
+          rpe: set.rpe,
+          reps: set.reps,
+          repsChanged: Boolean(set.repsCustom),
+          stampDate,
+          dateRow: day.checkin.dateRow
+        });
+
+        const nextUnlogged = ex.sets.findIndex((s, i) => i > state.setIndex && !s.rpe);
+        if (nextUnlogged !== -1) {
+          selectSet(nextUnlogged);
+          showToast(`Set ${set.setLabel} logged`);
+        } else if (state.exIndex < day.exercises.length) {
+          showToast(`${ex.name} done`);
+          selectExercise(state.exIndex + 1, true);
+        } else {
+          render();
+        }
+      };
+    }
+
+    /* ====================================================================== */
+    /*  CHECK-IN SLIDE (End of Day)                                           */
+    /* ====================================================================== */
+
+    function renderCheckinSlide(stage, day) {
+      const c = day.checkin;
+      const exNames = day.exercises.map(e => e.name);
+      stage.innerHTML = `
+        <div class="checkin-stage">
+          <h1 class="ex-title">Session notes</h1>
+
+          <div>
+            <label class="field-label">Pain today (0–10)</label>
+            <div class="pain-row">
+              ${Array.from({ length: 11 }, (_, n) => {
+                const active = String(c.painScore) === String(n);
+                const pCls = active ? (n <= 2 ? "p-low" : n <= 5 ? "p-mid" : "p-high") : "";
+                return `<button class="pain-num ${pCls}" data-pain="${n}">${n}</button>`;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label class="field-label">Where</label>
+              <input class="text-input" id="inWhere" placeholder="Optional" value="${escapeAttr(c.painWhere)}" />
+            </div>
+            <div>
+              <label class="field-label">Worse during</label>
+              <select class="select-input" id="inWorse">
+                <option value="">None</option>
+                ${exNames.map(n => `<option value="${escapeAttr(n)}" ${c.worseExercise === n ? "selected" : ""}>${escapeHtml(n)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">Note for coach</label>
+            <textarea class="text-input" id="inNote" rows="3" placeholder="Optional">${escapeHtml(c.note)}</textarea>
+          </div>
+        </div>
+
+        <div class="action-row" style="margin-top:16px;">
+          <button class="nav-ex-btn" id="btnBackEx" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="log-btn" id="btnSaveSession">Finish ${escapeHtml(day.name)}</button>
+        </div>
+      `;
+
+      stage.querySelectorAll("[data-pain]").forEach(b => {
+        b.onclick = () => { day.checkin.painScore = b.dataset.pain; render(); };
+      });
+      document.getElementById("btnBackEx").onclick = () => selectExercise(day.exercises.length - 1, false);
+      document.getElementById("btnSaveSession").onclick = async () => {
+        day.checkin.painWhere = document.getElementById("inWhere").value.trim();
+        day.checkin.worseExercise = document.getElementById("inWorse").value;
+        day.checkin.note = document.getElementById("inNote").value.trim();
+        const dateToWrite = day.checkin.date || isoTodayLocal();
+        await syncOrQueue("saveCheckin", {
+          week: state.weekNum,
+          dayIndex: day.dayIndex,
+          date: dateToWrite,
+          note: day.checkin.note,
+          painScore: day.checkin.painScore,
+          painWhere: day.checkin.painWhere,
+          worseExercise: day.checkin.worseExercise
+        });
+        stopRest();
+        showToast(`${day.name} saved`);
+      };
+    }
+
+    /* ====================================================================== */
+    /*  SHEETS (Day/Week Picker, Swap, Settings)                              */
+    /* ====================================================================== */
+
+    function openSheet(html) {
+      document.getElementById("sheet").innerHTML = `<div class="handle"></div>` + html;
+      document.getElementById("backdrop").classList.add("open");
+    }
+    function closeSheet() { document.getElementById("backdrop").classList.remove("open"); }
+    document.getElementById("backdrop").onclick = e => { if (e.target.id === "backdrop") closeSheet(); };
+
+    document.getElementById("btnDayPicker").onclick = () => {
+      const day = currentDay();
+      openSheet(`
+        <h3 class="sheet-title">Workout</h3>
+        <div style="margin-bottom:14px;">
+          <label class="field-label">Day</label>
+          <div class="choice-row c4">
+            ${state.weekData.days.map((d, i) => `
+              <button class="choice-btn ${i === state.dayIndex ? "sel" : ""}" data-pick-day="${i}">${escapeHtml(d.name)}</button>
+            `).join("")}
+          </div>
+        </div>
+        <label class="field-label">Week</label>
+        <div>
+          ${state.home.weeks.map(w => `
+            <button class="list-row ${w.week === state.weekNum ? "current" : ""}" data-pick-week="${w.week}">
+              <span>${escapeHtml(w.label)}</span>
+              <span style="font-size:13px;color:var(--text-2)">${w.doneCount}/${w.totalCount}</span>
+            </button>
+          `).join("")}
+        </div>
+      `);
+      document.querySelectorAll("[data-pick-day]").forEach(b => {
+        b.onclick = () => {
+          state.dayIndex = Number(b.dataset.pickDay);
+          closeSheet();
+          selectExercise(0, true);
+        };
+      });
+      document.querySelectorAll("[data-pick-week]").forEach(b => {
+        b.onclick = async () => {
+          closeSheet();
+          await loadWeek(Number(b.dataset.pickWeek));
+          selectExercise(0, true);
+        };
+      });
+    };
+
+    function openSwapSheet(ex) {
+      openSheet(`
+        <h3 class="sheet-title">Swap exercise</h3>
+        <div>
+          ${ex.swapped ? `<button class="list-row danger" data-swap-to="Swap exercise"><span>Revert to original</span></button>` : ""}
+          ${ex.swapOptions.map(opt => `<button class="list-row" data-swap-to="${escapeAttr(opt)}"><span>${escapeHtml(opt)}</span></button>`).join("")}
+        </div>
+      `);
+      document.querySelectorAll("[data-swap-to]").forEach(b => {
+        b.onclick = async () => {
+          const targetEx = b.dataset.swapTo;
+          closeSheet();
+          if (!isLive()) {
+            ex.name = targetEx === "Swap exercise" ? "Original Exercise" : targetEx;
+            ex.swapped = targetEx !== "Swap exercise";
+            render();
+            return;
+          }
+          try {
+            showToast("Updating…");
+            state.weekData = await apiPost("swapExercise", { week: state.weekNum, slotRow: ex.slotRow, exercise: targetEx });
+            selectExercise(state.exIndex, false);
+            showToast("Swapped");
+          } catch (e) { showToast(e.message); }
+        };
+      });
+    }
+
+    document.getElementById("btnSettings").onclick = () => {
+      openSheet(`
+        <h3 class="sheet-title">Settings</h3>
+        <div style="margin-bottom:12px;">
+          <label class="field-label">Appearance</label>
+          <div class="choice-row c3">
+            ${[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `
+              <button class="choice-btn ${state.themePref === v ? "sel" : ""}" data-theme="${v}">${l}</button>
+            `).join("")}
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label class="field-label">Rest timer</label>
+          <div class="choice-row c4">
+            ${[60, 90, 120, 180].map(sec => `
+              <button class="choice-btn ${state.restDefaultSec === sec ? "sel" : ""}" data-rest="${sec}">${sec < 120 ? sec + "s" : (sec / 60) + "m"}</button>
+            `).join("")}
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="field-label">Google Sheet URL</label>
+          <input class="text-input" id="inSheet" placeholder="https://docs.google.com/spreadsheets/d/..." value="${escapeAttr(state.sheetId)}" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label class="field-label">Google Client ID</label>
+          <input class="text-input" id="inCid" placeholder="...apps.googleusercontent.com" value="${escapeAttr(state.googleClientId)}" />
+        </div>
+        <button class="google-btn" id="btnSign">Sign in with Google</button>
+      `);
+
+      document.querySelectorAll("[data-theme]").forEach(b => {
+        b.onclick = () => {
+          localStorage.setItem("wibo_theme", b.dataset.theme);
+          applyTheme(b.dataset.theme);
+          document.querySelectorAll("[data-theme]").forEach(x => x.classList.remove("sel"));
+          b.classList.add("sel");
+        };
+      });
+      document.querySelectorAll("[data-rest]").forEach(b => {
+        b.onclick = () => {
+          state.restDefaultSec = Number(b.dataset.rest);
+          localStorage.setItem("wibo_rest_sec", String(state.restDefaultSec));
+          document.querySelectorAll("[data-rest]").forEach(x => x.classList.remove("sel"));
+          b.classList.add("sel");
+        };
+      });
+      document.getElementById("btnSign").onclick = async () => {
+        state.sheetId = extractSheetId(document.getElementById("inSheet").value);
+        state.googleClientId = document.getElementById("inCid").value.trim();
+        localStorage.setItem("wibo_sheet_id", state.sheetId);
+        localStorage.setItem("wibo_google_client_id", state.googleClientId);
+        try { await requestGoogleSignIn(""); closeSheet(); await boot(); showToast("Connected"); }
+        catch (e) { showToast(e.message); }
+      };
+    };
+
+    /* ====================================================================== */
+    /*  BOOT                                                                  */
+    /* ====================================================================== */
+
+    async function loadWeek(n) {
+      state.weekNum = n;
+      state.weekData = await apiGet("week", { n });
+      if (state.dayIndex >= state.weekData.days.length) state.dayIndex = 0;
+    }
+
+    async function boot() {
+      updateNotice();
+      try {
+        state.home = await apiGet("home");
+        await loadWeek(state.home.activeWeek || 2);
+        selectExercise(0, true);
+        flushQueue();
+      } catch (err) {
+        state.weekData = JSON.parse(JSON.stringify(DEMO_WEEKS[2]));
+        selectExercise(0, true);
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
