@@ -698,6 +698,7 @@
         </button>
         <div class="top-actions">
           <button class="icon-btn" id="btnRestQuick" title="Rest timer">⏱ <span id="restQuickLabel">90s</span></button>
+          <button class="icon-btn" id="btnRefresh" title="Refresh from Sheet">↻</button>
           <button class="icon-btn" id="btnSettings" title="Connect Google Sheet">⚙︎</button>
         </div>
       </div>
@@ -1764,11 +1765,50 @@
       if (state.view === "home") renderHome();
       else renderWorkout();
     };
+    document.getElementById("btnRefresh").onclick = async () => {
+      await refreshFromSheet(true);
+    };
     document.getElementById("btnSettings").onclick = openSettingsSheet;
     document.getElementById("weekSelect").onchange = async (e) => {
       await loadWeek(Number(e.target.value));
       renderWorkout();
     };
+
+    let lastRefreshTs = 0;
+    async function refreshFromSheet(manual = false) {
+      if (!isLive()) {
+        if (manual) showToast("Demo mode — connect Sheet in ⚙︎");
+        return;
+      }
+      if (state.pendingQueue.length > 0) {
+        await flushQueue();
+        if (state.pendingQueue.length > 0) return;
+      }
+      lastRefreshTs = Date.now();
+      try {
+        setSyncStatus("saving", "Refreshing…");
+        const [home, week] = await Promise.all([
+          apiGet("home"),
+          apiGet("week", { n: state.weekNum })
+        ]);
+        state.home = home;
+        state.weekData = week;
+        if (state.dayIndex >= state.weekData.days.length) state.dayIndex = 0;
+        if (state.view === "home") renderHome();
+        else renderWorkout();
+        setSyncStatus("ok", "Synced");
+        if (manual) showToast("Refreshed from Sheet ✓");
+      } catch (err) {
+        setSyncStatus("offline", "Refresh failed");
+        if (manual) showToast("Refresh failed: " + err.message);
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isLive() && Date.now() - lastRefreshTs > 30000) {
+        refreshFromSheet(false);
+      }
+    });
 
     function escapeHtml(s) {
       return String(s == null ? "" : s)
