@@ -1125,6 +1125,8 @@
       restRemaining: 0,
       restTotal: 90,
       restInterval: null,
+      proxyConfig: null,
+      proxyUser: null,
       pendingQueue: JSON.parse(localStorage.getItem("wibo_queue") || "[]")
     };
 
@@ -1142,6 +1144,7 @@
     applyTheme();
 
     function backendMode() {
+      if (state.proxyConfig && state.proxyConfig.backend) return "proxy";
       if (isEmbeddedGAS) return "gas-embedded";
       if (state.googleClientId && state.sheetId) return "google-oauth";
       if (state.apiUrl) return "gas-url";
@@ -1154,8 +1157,35 @@
 
     function isLive() {
       const m = backendMode();
+      if (m === "proxy") return Boolean(state.proxyUser && state.proxyConfig.hasServiceAccount);
       if (m === "google-oauth") return hasValidGoogleToken();
       return m === "gas-embedded" || m === "gas-url";
+    }
+
+    async function detectProxy() {
+      try {
+        const res = await fetch("/api/wibo?action=config", { credentials: "same-origin" });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && json.ok && json.data && json.data.backend) {
+          state.proxyConfig = json.data;
+          state.proxyUser = json.data.user || null;
+        }
+      } catch (_) {}
+    }
+
+    async function proxyFetch(url, options = {}) {
+      const res = await fetch(url, { credentials: "same-origin", ...options });
+      const json = await res.json();
+      if (res.status === 401) {
+        state.proxyUser = null;
+        updateNotice();
+        const err = new Error(json.error || "Not signed in");
+        err.code = 401;
+        throw err;
+      }
+      if (!res.ok || !json.ok) throw new Error(json.error || ("Error " + res.status));
+      return json.data;
     }
 
     /* ====================================================================== */
@@ -1460,6 +1490,13 @@
 
     async function apiGet(action, params = {}) {
       const mode = backendMode();
+      if (mode === "proxy") {
+        if (!isLive()) {
+          return JSON.parse(JSON.stringify(action === "home" ? DEMO_HOME : (DEMO_WEEKS[params.n] || DEMO_WEEKS[2])));
+        }
+        const q = new URLSearchParams({ action, ...params });
+        return await proxyFetch("/api/wibo?" + q.toString());
+      }
       if (mode === "google-oauth") {
         if (!hasValidGoogleToken()) {
           return JSON.parse(JSON.stringify(action === "home" ? DEMO_HOME : (DEMO_WEEKS[params.n] || DEMO_WEEKS[2])));
@@ -1486,6 +1523,13 @@
 
     async function apiPost(action, payload) {
       const mode = backendMode();
+      if (mode === "proxy") {
+        return await proxyFetch("/api/wibo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, ...payload })
+        });
+      }
       if (mode === "google-oauth") {
         if (action === "saveSet") return await sheetsSaveSet(payload);
         if (action === "swapExercise") return await sheetsSwapExercise(payload);
@@ -1663,7 +1707,17 @@
       const btn = document.getElementById("noticeAction");
       const mode = backendMode();
 
-      if (mode === "google-oauth" && !hasValidGoogleToken()) {
+      if (mode === "proxy" && !state.proxyUser) {
+        text.textContent = "Sign in to load your workout";
+        btn.textContent = "Sign in";
+        btn.onclick = openProxySignInSheet;
+        bar.classList.add("visible");
+      } else if (mode === "proxy" && !state.proxyConfig.hasServiceAccount) {
+        text.textContent = "Server waiting for Google Service Account";
+        btn.textContent = "Details";
+        btn.onclick = openProxySignInSheet;
+        bar.classList.add("visible");
+      } else if (mode === "google-oauth" && !hasValidGoogleToken()) {
         text.textContent = state.pendingQueue.length
           ? `${state.pendingQueue.length} unsaved change(s)`
           : "Sign in to sync your sheet";
@@ -2061,22 +2115,85 @@
       });
     }
 
+    function openProxySignInSheet() {
+      const cfg = state.proxyConfig || {};
+      openSheet(`
+        <h3 class="sheet-title">Sign in</h3>
+        ${!cfg.hasServiceAccount ? `<p class="sheet-sub">Add <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> in Vercel environment variables to connect Google Sheets.</p>` : ""}
+        ${cfg.googleClientId ? `<div id="gsiBtnSlot" style="display:flex;justify-content:center;margin:12px 0;"></div>` : ""}
+        ${cfg.hasPinAuth ? `
+          <div style="margin:12px 0 10px;">
+            <label class="field-label">Email</label>
+            <input class="text-input" id="inPinEmail" type="email" placeholder="you@gmail.com" value="${escapeAttr(localStorage.getItem("wibo_last_email") || "")}" />
+          </div>
+          <div style="margin-bottom:14px;">
+            <label class="field-label">Passcode</label>
+            <input class="text-input" id="inPinCode" type="password" inputmode="numeric" placeholder="Passcode" />
+          </div>
+          <button class="primary-btn" id="btnPinSubmit">Sign in</button>
+        ` : (!cfg.googleClientId ? `<p class="sheet-sub">Add <code>GOOGLE_CLIENT_ID</code> (or <code>DEMO_PIN</code>) in Vercel environment variables to enable sign-in.</p>` : "")}
+      `);
+
+      if (cfg.googleClientId && typeof google !== "undefined" && google.accounts && google.accounts.id) {
+        google.accounts.id.initialize({
+          client_id: cfg.googleClientId,
+          callback: async (resp) => {
+            try {
+              const user = await proxyFetch("/api/wibo", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "authGoogle", idToken: resp.credential })
+              });
+              state.proxyUser = { email: user.email, hasSheet: true };
+              closeSheet();
+              await boot();
+              showToast(`Signed in as ${user.email}`);
+            } catch (err) {
+              showToast(err.message);
+            }
+          }
+        });
+        const slot = document.getElementById("gsiBtnSlot");
+        if (slot) {
+          google.accounts.id.renderButton(slot, {
+            theme: document.documentElement.dataset.theme === "light" ? "outline" : "filled_black",
+            size: "large",
+            width: 300,
+            shape: "pill"
+          });
+        }
+      }
+
+      const pinBtn = document.getElementById("btnPinSubmit");
+      if (pinBtn) {
+        pinBtn.onclick = async () => {
+          const email = document.getElementById("inPinEmail").value.trim();
+          const pin = document.getElementById("inPinCode").value.trim();
+          localStorage.setItem("wibo_last_email", email);
+          try {
+            const user = await proxyFetch("/api/wibo", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "authPin", email, pin })
+            });
+            state.proxyUser = { email: user.email, hasSheet: true };
+            closeSheet();
+            await boot();
+            showToast(`Signed in as ${user.email}`);
+          } catch (err) {
+            showToast(err.message);
+          }
+        };
+      }
+    }
+
     function openSettingsSheet() {
       let chosenRest = state.restDefaultSec;
+      const isProxy = backendMode() === "proxy";
       openSheet(`
         <h3 class="sheet-title">Settings</h3>
 
-        <div style="margin:12px 0;">
-          <label class="field-label">Google Sheet URL</label>
-          <input class="text-input" id="inSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." value="${escapeAttr(state.sheetId)}" />
-        </div>
-
-        <div style="margin-bottom:14px;">
-          <label class="field-label">Google Client ID</label>
-          <input class="text-input" id="inClientId" placeholder="...apps.googleusercontent.com" value="${escapeAttr(state.googleClientId)}" />
-        </div>
-
-        <div style="margin-bottom:14px;">
+        <div style="margin:12px 0 14px;">
           <label class="field-label">Appearance</label>
           <div class="theme-choices">
             ${[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([val, label]) => `
@@ -2094,20 +2211,37 @@
           </div>
         </div>
 
-        <button class="google-btn" id="btnGoogleSignIn" style="margin-bottom:8px;">
-          <svg width="17" height="17" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-          ${hasValidGoogleToken() ? "Reconnect Google" : "Sign in with Google"}
-        </button>
-
-        ${hasValidGoogleToken() ? `<button class="subtle-btn" id="btnSignOut">Sign out</button>` : ""}
-
-        <details class="alt-mode" ${state.apiUrl && !state.googleClientId ? "open" : ""}>
-          <summary>Or use an Apps Script URL</summary>
-          <div style="margin:10px 0;">
-            <input class="text-input" id="inApiUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeAttr(state.apiUrl)}" />
+        ${isProxy ? `
+          ${state.proxyUser ? `
+            <p class="sheet-sub">Signed in as <strong style="color:var(--text)">${escapeHtml(state.proxyUser.email)}</strong></p>
+            <button class="subtle-btn" id="btnProxySignOut">Sign out</button>
+          ` : `<button class="primary-btn" id="btnProxySignIn">Sign in</button>`}
+        ` : `
+          <div style="margin:12px 0;">
+            <label class="field-label">Google Sheet URL</label>
+            <input class="text-input" id="inSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." value="${escapeAttr(state.sheetId)}" />
           </div>
-          <button class="subtle-btn" id="btnSaveGas">Save URL</button>
-        </details>
+
+          <div style="margin-bottom:14px;">
+            <label class="field-label">Google Client ID</label>
+            <input class="text-input" id="inClientId" placeholder="...apps.googleusercontent.com" value="${escapeAttr(state.googleClientId)}" />
+          </div>
+
+          <button class="google-btn" id="btnGoogleSignIn" style="margin-bottom:8px;">
+            <svg width="17" height="17" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            ${hasValidGoogleToken() ? "Reconnect Google" : "Sign in with Google"}
+          </button>
+
+          ${hasValidGoogleToken() ? `<button class="subtle-btn" id="btnSignOut">Sign out</button>` : ""}
+
+          <details class="alt-mode" ${state.apiUrl && !state.googleClientId ? "open" : ""}>
+            <summary>Or use an Apps Script URL</summary>
+            <div style="margin:10px 0;">
+              <input class="text-input" id="inApiUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeAttr(state.apiUrl)}" />
+            </div>
+            <button class="subtle-btn" id="btnSaveGas">Save URL</button>
+          </details>
+        `}
       `);
 
       document.querySelectorAll("[data-theme-pref]").forEach(btn => {
@@ -2130,24 +2264,40 @@
         };
       });
 
-      document.getElementById("btnGoogleSignIn").onclick = async () => {
-        state.sheetId = extractSheetId(document.getElementById("inSheetUrl").value);
-        state.googleClientId = document.getElementById("inClientId").value.trim();
-        localStorage.setItem("wibo_sheet_id", state.sheetId);
-        localStorage.setItem("wibo_google_client_id", state.googleClientId);
-        if (!state.sheetId || !state.googleClientId) {
-          showToast("Enter both Sheet URL and Client ID");
-          return;
-        }
-        try {
-          await requestGoogleSignIn("");
+      const pIn = document.getElementById("btnProxySignIn");
+      if (pIn) pIn.onclick = openProxySignInSheet;
+      const pOut = document.getElementById("btnProxySignOut");
+      if (pOut) {
+        pOut.onclick = async () => {
+          await fetch("/api/wibo", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) });
+          state.proxyUser = null;
           closeSheet();
           await boot();
-          showToast("Connected");
-        } catch (err) {
-          showToast(err.message);
-        }
-      };
+          showToast("Signed out");
+        };
+      }
+
+      const btnGoogle = document.getElementById("btnGoogleSignIn");
+      if (btnGoogle) {
+        btnGoogle.onclick = async () => {
+          state.sheetId = extractSheetId(document.getElementById("inSheetUrl").value);
+          state.googleClientId = document.getElementById("inClientId").value.trim();
+          localStorage.setItem("wibo_sheet_id", state.sheetId);
+          localStorage.setItem("wibo_google_client_id", state.googleClientId);
+          if (!state.sheetId || !state.googleClientId) {
+            showToast("Enter both Sheet URL and Client ID");
+            return;
+          }
+          try {
+            await requestGoogleSignIn("");
+            closeSheet();
+            await boot();
+            showToast("Connected");
+          } catch (err) {
+            showToast(err.message);
+          }
+        };
+      }
 
       const outBtn = document.getElementById("btnSignOut");
       if (outBtn) {
@@ -2158,13 +2308,16 @@
         };
       }
 
-      document.getElementById("btnSaveGas").onclick = async () => {
-        state.apiUrl = document.getElementById("inApiUrl").value.trim();
-        localStorage.setItem("wibo_api_url", state.apiUrl);
-        closeSheet();
-        await boot();
-        showToast(state.apiUrl ? "Connected" : "Cleared");
-      };
+      const btnGas = document.getElementById("btnSaveGas");
+      if (btnGas) {
+        btnGas.onclick = async () => {
+          state.apiUrl = document.getElementById("inApiUrl").value.trim();
+          localStorage.setItem("wibo_api_url", state.apiUrl);
+          closeSheet();
+          await boot();
+          showToast(state.apiUrl ? "Connected" : "Cleared");
+        };
+      }
     }
 
     /* ====================================================================== */
@@ -2229,6 +2382,7 @@
     }
 
     async function boot() {
+      await detectProxy();
       updateNotice();
       try {
         state.home = await apiGet("home");
