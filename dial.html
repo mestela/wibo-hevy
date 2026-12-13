@@ -157,6 +157,7 @@
       cursor: pointer;
     }
     .icon-btn:active { background: var(--field); color: var(--text); }
+    .icon-btn:disabled { opacity: 0.28; pointer-events: none; }
 
     /* Exercise Progress Segmented Bar (tap or swipe between exercises + check-in) */
     .ex-strip {
@@ -843,6 +844,9 @@
       </button>
 
       <div class="top-actions">
+        <button class="icon-btn" id="btnUndo" aria-label="Undo" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
         <a class="view-link" href="./">List</a>
         <button class="icon-btn" id="btnSettings" aria-label="Settings">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="10" cy="18" r="2" fill="var(--bg)"/></svg>
@@ -1115,6 +1119,7 @@
       restInterval: null,
       proxyConfig: null,
       proxyUser: null,
+      undoStack: [],
       pendingQueue: JSON.parse(localStorage.getItem("wibo_queue") || "[]")
     };
 
@@ -1532,7 +1537,118 @@
 
     function currentDay() { return state.weekData && state.weekData.days[state.dayIndex]; }
 
+    function updateUndoButton() {
+      const b = document.getElementById("btnUndo");
+      if (b) b.disabled = state.undoStack.length === 0;
+    }
+
+    function pushSetUndo(day, ex, set, before) {
+      const now = Date.now();
+      const top = state.undoStack[state.undoStack.length - 1];
+      if (top && top.type === "set" && top.week === state.weekNum && top.row === set.row && (now - top.ts) < 2500) {
+        top.ts = now;
+        return;
+      }
+      state.undoStack.push({
+        type: "set",
+        ts: now,
+        week: state.weekNum,
+        dayIndex: day.dayIndex,
+        exIndex: state.exIndex,
+        setIndex: state.setIndex,
+        row: set.row,
+        isBodyweight: ex.isBodyweight,
+        dateRow: day.checkin.dateRow,
+        before
+      });
+      if (state.undoStack.length > 30) state.undoStack.shift();
+      updateUndoButton();
+    }
+
+    async function performUndo() {
+      flushPendingLiveSave();
+      const item = state.undoStack.pop();
+      updateUndoButton();
+      if (!item) return;
+
+      if (item.week !== state.weekNum) {
+        await loadWeek(item.week);
+      }
+      const day = state.weekData && state.weekData.days[item.dayIndex];
+      if (!day) return;
+      state.dayIndex = item.dayIndex;
+
+      if (item.type === "swap") {
+        const ex = day.exercises[item.exIndex];
+        if (!ex) return;
+        state.exIndex = item.exIndex;
+        if (!isLive()) {
+          ex.name = item.prevName;
+          ex.swapped = item.prevSwapped;
+          render();
+          showToast("Undid swap");
+          return;
+        }
+        try {
+          state.weekData = await apiPost("swapExercise", {
+            week: item.week,
+            slotRow: item.slotRow,
+            exercise: item.prevSwapValue
+          });
+          selectExercise(item.exIndex, false);
+          showToast("Undid swap");
+        } catch (e) { showToast(e.message); }
+        return;
+      }
+
+      const ex = day.exercises[item.exIndex];
+      const set = ex && ex.sets[item.setIndex];
+      if (!set) return;
+
+      set.kg = item.before.kg;
+      set.reps = item.before.reps;
+      set.repsCustom = item.before.repsCustom;
+      set.rpe = item.before.rpe;
+
+      state.exIndex = item.exIndex;
+      state.setIndex = item.setIndex;
+      loadDraftFromSet(ex, set);
+      render();
+      haptic(8);
+      showToast(`Undid Set ${set.setLabel}`);
+
+      syncOrQueue("saveSet", {
+        week: item.week,
+        dayIndex: item.dayIndex,
+        row: set.row,
+        kg: item.isBodyweight ? "" : set.kg,
+        rpe: set.rpe,
+        reps: set.reps,
+        repsChanged: true,
+        stampDate: false,
+        dateRow: item.dateRow
+      });
+    }
+
+    document.getElementById("btnUndo").onclick = performUndo;
+
+    let liveSaveTimer = null;
+    let pendingLiveSaveFn = null;
+
+    function flushPendingLiveSave() {
+      if (liveSaveTimer) {
+        clearTimeout(liveSaveTimer);
+        liveSaveTimer = null;
+      }
+      if (pendingLiveSaveFn) {
+        const fn = pendingLiveSaveFn;
+        pendingLiveSaveFn = null;
+        fn();
+      }
+    }
+
     function selectExercise(idx, autoPickSet = true) {
+      flushPendingLiveSave();
       const day = currentDay();
       if (!day) return;
       state.exIndex = Math.max(0, Math.min(idx, day.exercises.length));
@@ -1550,6 +1666,7 @@
     }
 
     function selectSet(sIdx) {
+      flushPendingLiveSave();
       const day = currentDay();
       const ex = day && day.exercises[state.exIndex];
       if (!ex) return;
@@ -1754,7 +1871,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
             <button class="log-btn ${set.rpe ? "logged" : ""}" id="btnLogSet">
-              ${set.rpe ? `Update Set ${escapeHtml(set.setLabel)}` : `Log Set ${escapeHtml(set.setLabel)}`}
+              ${set.rpe ? `Save Set ${escapeHtml(set.setLabel)}` : `Log Set ${escapeHtml(set.setLabel)}`}
             </button>
             <button class="nav-ex-btn" id="btnNextEx" aria-label="Next exercise">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -1771,6 +1888,75 @@
     }
 
     function bindExerciseControls(day, ex, set, stepNudge) {
+      const refreshActivePill = () => {
+        const pill = document.querySelector(`.set-pill[data-set="${state.setIndex}"]`);
+        if (!pill) return;
+        const st = rpeStatus(set.rpe, set.aim);
+        const val = set.rpe
+          ? (set.rpe === "N/A" ? "Skipped" : `${ex.isBodyweight ? "BW" : (set.kg || "–") + "kg"} × ${set.reps} @${set.rpe}`)
+          : (set.kg ? `${set.kg} kg × ${set.reps}` : (set.target || "–"));
+        const valEl = pill.querySelector(".sp-val");
+        if (valEl) valEl.textContent = val;
+        const topEl = pill.querySelector(".sp-top");
+        if (topEl) {
+          const existingDot = topEl.querySelector(".sp-dot");
+          if (st) {
+            if (existingDot) existingDot.className = "sp-dot " + st;
+            else topEl.insertAdjacentHTML("beforeend", `<span class="sp-dot ${st}"></span>`);
+          } else if (existingDot) {
+            existingDot.remove();
+          }
+        }
+        const logBtn = document.getElementById("btnLogSet");
+        if (logBtn) {
+          logBtn.className = "log-btn" + (set.rpe ? " logged" : "");
+          logBtn.textContent = set.rpe ? `Save Set ${set.setLabel}` : `Log Set ${set.setLabel}`;
+        }
+      };
+
+      const commitLiveEdit = (opts = {}) => {
+        const before = { kg: set.kg, reps: set.reps, repsCustom: Boolean(set.repsCustom), rpe: set.rpe };
+        const nextKg = ex.isBodyweight ? "" : formatKg(state.draftKg);
+        const nextReps = String(state.draftReps);
+        const nextRpe = (opts.commitRpe || Boolean(set.rpe)) ? String(state.draftRpe) : set.rpe;
+        const changed = nextKg !== before.kg || nextReps !== before.reps || nextRpe !== before.rpe;
+        if (!changed) return;
+
+        pushSetUndo(day, ex, set, before);
+        const repsChanged = nextReps !== before.reps;
+        set.kg = nextKg;
+        set.reps = nextReps;
+        if (repsChanged) set.repsCustom = true;
+        set.rpe = nextRpe;
+
+        const stampDate = Boolean(set.rpe && !day.checkin.date);
+        if (stampDate) {
+          day.checkin.date = new Date().toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
+        }
+
+        refreshActivePill();
+
+        const payload = {
+          week: state.weekNum,
+          dayIndex: day.dayIndex,
+          row: set.row,
+          kg: set.kg,
+          rpe: set.rpe,
+          reps: set.reps,
+          repsChanged: Boolean(set.repsCustom),
+          stampDate,
+          dateRow: day.checkin.dateRow
+        };
+
+        clearTimeout(liveSaveTimer);
+        pendingLiveSaveFn = () => syncOrQueue("saveSet", payload);
+        if (opts.immediate) {
+          flushPendingLiveSave();
+        } else {
+          liveSaveTimer = setTimeout(flushPendingLiveSave, 350);
+        }
+      };
+
       // Set pills
       document.querySelectorAll(".set-pill").forEach(b => {
         b.onclick = () => selectSet(Number(b.dataset.set));
@@ -1812,6 +1998,7 @@
             state.draftKg = snapped;
             kgNum.textContent = formatKg(snapped);
             haptic(snapped % 2.5 === 0 ? 7 : 3);
+            commitLiveEdit();
           }
           clearTimeout(snapTimer);
           snapTimer = setTimeout(() => {
@@ -1840,6 +2027,7 @@
           scroller.scrollTo({ left: state.draftKg * (PX_PER_HALF_KG * 2), behavior: "smooth" });
           setTimeout(() => { programmatic = false; }, 220);
           haptic(6);
+          commitLiveEdit();
         };
         document.getElementById("btnKgDown").onclick = () => nudge(-stepNudge);
         document.getElementById("btnKgUp").onclick = () => nudge(stepNudge);
@@ -1853,20 +2041,22 @@
         };
       }
 
-      // Reps stepper
+      // Reps stepper — immediate update + auto-save
       const repsNum = document.getElementById("repsNum");
       document.getElementById("btnRepsDown").onclick = () => {
         state.draftReps = Math.max(1, state.draftReps - 1);
         repsNum.textContent = state.draftReps;
         haptic(5);
+        commitLiveEdit();
       };
       document.getElementById("btnRepsUp").onclick = () => {
         state.draftReps = Math.min(100, state.draftReps + 1);
         repsNum.textContent = state.draftReps;
         haptic(5);
+        commitLiveEdit();
       };
 
-      // RPE continuous thumb-scrub slider
+      // RPE continuous thumb-scrub slider — saves immediately on release/tap
       const slider = document.getElementById("rpeSlider");
       const fill = document.getElementById("rpeFill");
       const thumb = document.getElementById("rpeThumb");
@@ -1900,8 +2090,13 @@
         updateRpeFromClientX(e.clientX);
       });
       slider.addEventListener("pointermove", e => { if (scrubbing) updateRpeFromClientX(e.clientX); });
-      slider.addEventListener("pointerup", () => { scrubbing = false; });
-      slider.addEventListener("pointercancel", () => { scrubbing = false; });
+      const finishRpeScrub = () => {
+        if (!scrubbing) return;
+        scrubbing = false;
+        commitLiveEdit({ commitRpe: true });
+      };
+      slider.addEventListener("pointerup", finishRpeScrub);
+      slider.addEventListener("pointercancel", finishRpeScrub);
 
       // Swap button
       const swapBtn = document.getElementById("btnSwap");
@@ -1911,23 +2106,32 @@
       document.getElementById("btnPrevEx").onclick = () => selectExercise(state.exIndex - 1, true);
       document.getElementById("btnNextEx").onclick = () => selectExercise(state.exIndex + 1, true);
 
-      // Primary Log Set button -> save, start rest, advance to next unlogged set!
-      document.getElementById("btnLogSet").onclick = async () => {
+      // Primary Log / Save Set button:
+      // - On an already-logged set: saves immediately and STAYS on this set (no unexpected jump!)
+      // - On an unlogged set: logs it, starts rest timer, and advances to the next unlogged set.
+      document.getElementById("btnLogSet").onclick = () => {
+        const wasAlreadyLogged = Boolean(set.rpe);
+        const before = { kg: set.kg, reps: set.reps, repsCustom: Boolean(set.repsCustom), rpe: set.rpe };
+
         const repsChanged = String(state.draftReps) !== String(set.reps);
         set.kg = ex.isBodyweight ? "" : formatKg(state.draftKg);
         set.reps = String(state.draftReps);
         if (repsChanged) set.repsCustom = true;
         set.rpe = String(state.draftRpe);
 
+        if (!wasAlreadyLogged || set.kg !== before.kg || set.reps !== before.reps || set.rpe !== before.rpe) {
+          pushSetUndo(day, ex, set, before);
+        }
+
         const stampDate = !day.checkin.date;
         if (stampDate) {
           day.checkin.date = new Date().toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
         }
 
+        clearTimeout(liveSaveTimer);
+        pendingLiveSaveFn = null;
         haptic(14);
-        startRest(state.restDefaultSec);
 
-        // Save in background while advancing smoothly
         syncOrQueue("saveSet", {
           week: state.weekNum,
           dayIndex: day.dayIndex,
@@ -1940,15 +2144,26 @@
           dateRow: day.checkin.dateRow
         });
 
+        if (wasAlreadyLogged) {
+          render();
+          showToast(`Set ${set.setLabel} saved`);
+          return;
+        }
+
+        startRest(state.restDefaultSec);
         const nextUnlogged = ex.sets.findIndex((s, i) => i > state.setIndex && !s.rpe);
         if (nextUnlogged !== -1) {
           selectSet(nextUnlogged);
           showToast(`Set ${set.setLabel} logged`);
-        } else if (state.exIndex < day.exercises.length) {
-          showToast(`${ex.name} done`);
-          selectExercise(state.exIndex + 1, true);
         } else {
-          render();
+          const nextUnloggedEx = day.exercises.findIndex((e, i) => i > state.exIndex && e.sets.some(s => !s.rpe));
+          if (nextUnloggedEx !== -1) {
+            showToast(`${ex.name} done`);
+            selectExercise(nextUnloggedEx, true);
+          } else {
+            render();
+            showToast(`Set ${set.setLabel} logged`);
+          }
         }
       };
     }
@@ -2086,6 +2301,19 @@
       document.querySelectorAll("[data-swap-to]").forEach(b => {
         b.onclick = async () => {
           const targetEx = b.dataset.swapTo;
+          const prevSwapValue = ex.swapped ? ex.name : "Swap exercise";
+          state.undoStack.push({
+            type: "swap",
+            ts: Date.now(),
+            week: state.weekNum,
+            dayIndex: state.dayIndex,
+            exIndex: state.exIndex,
+            slotRow: ex.slotRow,
+            prevName: ex.name,
+            prevSwapped: ex.swapped,
+            prevSwapValue
+          });
+          updateUndoButton();
           closeSheet();
           if (!isLive()) {
             ex.name = targetEx === "Swap exercise" ? "Original Exercise" : targetEx;

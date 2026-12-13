@@ -21,6 +21,10 @@
       --field-focus: #262629;
       --field-done: rgba(0, 0, 0, 0.28);
       --line: #232326;
+      --tick: #48484f;
+      --tick-mid: #8e8e93;
+      --tick-major: #f2f2f7;
+      --drum-bg: #0f0f12;
       --handle: #3a3a3f;
       --dot-off: #303036;
       --btn-muted: #2c2c30;
@@ -55,6 +59,10 @@
       --field-focus: #e5e5ea;
       --field-done: rgba(255, 255, 255, 0.8);
       --line: #e5e5ea;
+      --tick: #c7c7cc;
+      --tick-mid: #8e8e93;
+      --tick-major: #1c1c1e;
+      --drum-bg: #f5f5f7;
       --handle: #c7c7cc;
       --dot-off: #d1d1d6;
       --btn-muted: #e5e5ea;
@@ -179,6 +187,7 @@
     }
     .icon-btn:active { background: var(--field); color: var(--text); }
     .icon-btn.active { color: var(--blue); }
+    .icon-btn:disabled { opacity: 0.28; pointer-events: none; }
 
     /* Day Tab Bar — simple underlined tabs */
     .day-tabs {
@@ -352,6 +361,112 @@
       font-variant-numeric: tabular-nums;
     }
     .set-row[class*="done-"] .set-prev { color: var(--text-2); }
+
+    .num-btn {
+      width: 100%;
+      height: 38px;
+      border: none;
+      border-radius: 8px;
+      background: var(--field);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .num-btn:active { background: var(--field-focus); }
+    .num-btn.empty { color: var(--text-3); font-weight: 500; }
+    .num-btn.bw { background: transparent; color: var(--text-3); font-size: 13px; cursor: default; }
+    .set-row[class*="done-"] .num-btn { background: var(--field-done); }
+    .set-row[class*="done-"] .num-btn.bw { background: transparent; }
+
+    /* Tactile Weight Dial & Reps Stepper inside Bottom Sheets */
+    .dial-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 8px 0 12px;
+    }
+    .dial-nudge {
+      width: 56px;
+      height: 46px;
+      border: none;
+      border-radius: 11px;
+      background: var(--field);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .dial-nudge:active { background: var(--field-focus); }
+    .dial-readout { text-align: center; cursor: pointer; }
+    .dial-big { font-size: 42px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+    .dial-unit { font-size: 16px; color: var(--text-2); margin-left: 3px; }
+    .ruler-wrap {
+      position: relative;
+      width: 100%;
+      height: 80px;
+      margin: 8px 0 16px;
+      border-radius: 12px;
+      background: var(--drum-bg);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .ruler-wrap::before, .ruler-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0; width: 52px;
+      pointer-events: none; z-index: 3;
+    }
+    .ruler-wrap::before { left: 0; background: linear-gradient(to right, var(--drum-bg) 15%, transparent); }
+    .ruler-wrap::after { right: 0; background: linear-gradient(to left, var(--drum-bg) 15%, transparent); }
+    .ruler-pointer {
+      position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--blue);
+      pointer-events: none; z-index: 5;
+    }
+    .ruler-needle {
+      position: absolute; left: 50%; top: 6px; width: 2.5px; height: 46px; transform: translateX(-50%);
+      background: var(--blue); border-radius: 2px; pointer-events: none; z-index: 4;
+    }
+    .ruler-scroll {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: row;
+      overflow-x: auto; overflow-y: hidden;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none; cursor: grab;
+    }
+    .ruler-scroll::-webkit-scrollbar { display: none; }
+    .ruler-pad { flex: 0 0 50%; height: 100%; pointer-events: none; }
+    .ruler-strip { position: relative; flex: 0 0 6000px; height: 100%; }
+    .ruler-ticks {
+      position: absolute; left: 0; top: 12px; width: 6002px; height: 34px;
+      background-image:
+        repeating-linear-gradient(to right, var(--tick-major) 0, var(--tick-major) 2px, transparent 2px, transparent 120px),
+        repeating-linear-gradient(to right, var(--tick-mid) 0, var(--tick-mid) 1.5px, transparent 1.5px, transparent 60px),
+        repeating-linear-gradient(to right, var(--tick) 0, var(--tick) 1.5px, transparent 1.5px, transparent 12px);
+      background-size: 100% 32px, 100% 22px, 100% 14px;
+      background-position: 0 2px, 0 12px, 0 20px;
+      background-repeat: no-repeat;
+    }
+    .ruler-labels { position: absolute; left: 0; bottom: 7px; width: 6000px; height: 16px; pointer-events: none; }
+    .ruler-lbl { position: absolute; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .ruler-target-band { position: absolute; top: 5px; height: 5px; border-radius: 3px; background: var(--green); pointer-events: none; z-index: 2; }
+    .reps-stepper {
+      display: grid; grid-template-columns: 70px 1fr 70px; align-items: center;
+      height: 58px; border-radius: 12px; background: var(--field); overflow: hidden; margin: 10px 0 12px;
+    }
+    .reps-step-btn { height: 100%; border: none; background: transparent; font-size: 26px; font-weight: 500; cursor: pointer; }
+    .reps-step-btn:active { background: var(--field-focus); }
+    .reps-step-val { text-align: center; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .preset-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+    .preset-btn { height: 40px; border: none; border-radius: 9px; background: var(--field); color: var(--text); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+    .preset-btn.sel { background: var(--blue); color: #fff; }
 
     .num-input {
       width: 100%;
@@ -729,6 +844,9 @@
 
         <div class="header-actions">
           <a class="view-link" href="dial.html">Dial</a>
+          <button class="icon-btn" id="btnUndo" aria-label="Undo" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          </button>
           <button class="icon-btn" id="btnRest" aria-label="Start rest timer">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="2" x2="15" y2="2"/></svg>
           </button>
@@ -1127,6 +1245,7 @@
       restInterval: null,
       proxyConfig: null,
       proxyUser: null,
+      undoStack: [],
       pendingQueue: JSON.parse(localStorage.getItem("wibo_queue") || "[]")
     };
 
@@ -1826,12 +1945,12 @@
               </div>
               <div>
                 ${ex.isBodyweight
-                  ? `<input class="num-input bw" value="BW" readonly />`
-                  : `<input class="num-input" type="number" inputmode="decimal" step="0.5" placeholder="${escapeAttr(kgHint)}" value="${escapeAttr(set.kg)}" data-field="kg" data-ex="${exIdx}" data-set="${setIdx}" />`
+                  ? `<button class="num-btn bw" disabled>BW</button>`
+                  : `<button class="num-btn ${set.kg ? "" : "empty"}" data-pick-kg="1" data-ex="${exIdx}" data-set="${setIdx}">${escapeHtml(set.kg || kgHint || "–")}</button>`
                 }
               </div>
               <div>
-                <input class="num-input" type="number" inputmode="numeric" value="${escapeAttr(set.reps)}" data-field="reps" data-ex="${exIdx}" data-set="${setIdx}" />
+                <button class="num-btn" data-pick-reps="1" data-ex="${exIdx}" data-set="${setIdx}">${escapeHtml(set.reps || "–")}</button>
               </div>
               <div>
                 <button class="rpe-cell ${btnCls}" data-rpe-pick="1" data-ex="${exIdx}" data-set="${setIdx}">
@@ -1898,45 +2017,44 @@
       main.querySelectorAll("[data-fill]").forEach(btn => {
         btn.onclick = () => {
           if (!btn.dataset.fill) return;
-          const ex = day.exercises[Number(btn.dataset.ex)];
-          const set = ex.sets[Number(btn.dataset.set)];
+          const exIdx = Number(btn.dataset.ex);
+          const setIdx = Number(btn.dataset.set);
+          const ex = day.exercises[exIdx];
+          const set = ex.sets[setIdx];
+          if (set.kg === btn.dataset.fill) return;
+          pushSetUndo(day, exIdx, setIdx, ex, set);
           set.kg = btn.dataset.fill;
           renderWorkout();
-          if (set.rpe) saveSet(day, ex, set, false);
+          saveSet(day, ex, set, false);
         };
       });
 
-      main.querySelectorAll("input[data-field]").forEach(inp => {
-        inp.onchange = () => {
-          const ex = day.exercises[Number(inp.dataset.ex)];
-          const set = ex.sets[Number(inp.dataset.set)];
-          const val = inp.value.trim();
-          if (inp.dataset.field === "kg") {
-            set.kg = val;
-            if (set.rpe) saveSet(day, ex, set, false);
-          } else {
-            const changed = val !== set.reps;
-            set.reps = val;
-            if (changed) set.repsCustom = true;
-            if (set.rpe) saveSet(day, ex, set, true);
-          }
-          const st = computeStats(day);
-          document.getElementById("headerMeta").textContent = st.vol > 0
-            ? `${st.done}/${st.total} · ${st.vol.toLocaleString()} kg`
-            : `${st.done}/${st.total} sets`;
+      main.querySelectorAll("[data-pick-kg]").forEach(btn => {
+        btn.onclick = () => {
+          const exIdx = Number(btn.dataset.ex);
+          const setIdx = Number(btn.dataset.set);
+          openWeightSheet(day, exIdx, setIdx);
+        };
+      });
+
+      main.querySelectorAll("[data-pick-reps]").forEach(btn => {
+        btn.onclick = () => {
+          const exIdx = Number(btn.dataset.ex);
+          const setIdx = Number(btn.dataset.set);
+          openRepsSheet(day, exIdx, setIdx);
         };
       });
 
       main.querySelectorAll("[data-rpe-pick]").forEach(btn => {
         btn.onclick = () => {
-          const ex = day.exercises[Number(btn.dataset.ex)];
-          const set = ex.sets[Number(btn.dataset.set)];
-          openRpeSheet(day, ex, set);
+          const exIdx = Number(btn.dataset.ex);
+          const setIdx = Number(btn.dataset.set);
+          openRpeSheet(day, exIdx, setIdx);
         };
       });
 
       main.querySelectorAll("[data-swap]").forEach(btn => {
-        btn.onclick = () => openSwapSheet(day.exercises[Number(btn.dataset.swap)]);
+        btn.onclick = () => openSwapSheet(Number(btn.dataset.swap));
       });
 
       main.querySelectorAll("[data-pain]").forEach(btn => {
@@ -1990,16 +2108,266 @@
     /*  SHEETS (Weeks, RPE, Swap, Settings)                                   */
     /* ====================================================================== */
 
+    let sheetSaveTimer = null;
+    let sheetPendingSave = null;
+    function flushSheetSave() {
+      if (sheetSaveTimer) { clearTimeout(sheetSaveTimer); sheetSaveTimer = null; }
+      if (sheetPendingSave) { const fn = sheetPendingSave; sheetPendingSave = null; fn(); }
+    }
+
+    function updateUndoButton() {
+      const b = document.getElementById("btnUndo");
+      if (b) b.disabled = state.undoStack.length === 0;
+    }
+
+    function pushSetUndo(day, exIdx, setIdx, ex, set) {
+      const now = Date.now();
+      const top = state.undoStack[state.undoStack.length - 1];
+      if (top && top.type === "set" && top.week === state.weekNum && top.row === set.row && (now - top.ts) < 2500) {
+        top.ts = now;
+        return;
+      }
+      state.undoStack.push({
+        type: "set",
+        ts: now,
+        week: state.weekNum,
+        dayIndex: day.dayIndex,
+        exIdx,
+        setIdx,
+        row: set.row,
+        isBodyweight: ex.isBodyweight,
+        dateRow: day.checkin.dateRow,
+        before: { kg: set.kg, reps: set.reps, repsCustom: Boolean(set.repsCustom), rpe: set.rpe }
+      });
+      if (state.undoStack.length > 30) state.undoStack.shift();
+      updateUndoButton();
+    }
+
+    async function performUndo() {
+      flushSheetSave();
+      const item = state.undoStack.pop();
+      updateUndoButton();
+      if (!item) return;
+
+      if (item.week !== state.weekNum) await loadWeek(item.week);
+      const day = state.weekData && state.weekData.days[item.dayIndex];
+      if (!day) return;
+      state.dayIndex = item.dayIndex;
+
+      if (item.type === "swap") {
+        const ex = day.exercises[item.exIdx];
+        if (!ex) return;
+        if (!isLive()) {
+          ex.name = item.prevName;
+          ex.swapped = item.prevSwapped;
+          renderWorkout();
+          showToast("Undid swap");
+          return;
+        }
+        try {
+          state.weekData = await apiPost("swapExercise", { week: item.week, slotRow: item.slotRow, exercise: item.prevSwapValue });
+          renderWorkout();
+          showToast("Undid swap");
+        } catch (err) { showToast(err.message); }
+        return;
+      }
+
+      const ex = day.exercises[item.exIdx];
+      const set = ex && ex.sets[item.setIdx];
+      if (!set) return;
+
+      set.kg = item.before.kg;
+      set.reps = item.before.reps;
+      set.repsCustom = item.before.repsCustom;
+      set.rpe = item.before.rpe;
+      renderWorkout();
+      showToast(`Undid Set ${set.setLabel}`);
+
+      syncOrQueue("saveSet", {
+        week: item.week,
+        dayIndex: item.dayIndex,
+        row: set.row,
+        kg: item.isBodyweight ? "" : set.kg,
+        rpe: set.rpe,
+        reps: set.reps,
+        repsChanged: true,
+        stampDate: false,
+        dateRow: item.dateRow
+      });
+    }
+
+    function parseTargetRange(str) {
+      if (!str || /body/i.test(str)) return { low: 0, high: 0, defaultKg: 0 };
+      const nums = str.match(/\d+(?:\.\d+)?/g);
+      if (!nums) return { low: 0, high: 0, defaultKg: 0 };
+      const low = parseFloat(nums[0]);
+      const high = nums[1] ? parseFloat(nums[1]) : low;
+      return { low, high, defaultKg: low };
+    }
+
+    function formatKg(v) { return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+
     function openSheet(html) {
       document.getElementById("sheet").innerHTML = `<div class="handle"></div>` + html;
       document.getElementById("backdrop").classList.add("open");
     }
     function closeSheet() {
+      flushSheetSave();
       document.getElementById("backdrop").classList.remove("open");
     }
     document.getElementById("backdrop").onclick = (e) => {
       if (e.target.id === "backdrop") closeSheet();
     };
+
+    function openWeightSheet(day, exIdx, setIdx) {
+      const ex = day.exercises[exIdx];
+      const set = ex.sets[setIdx];
+      const target = parseTargetRange(set.target);
+      const prevSet = setIdx > 0 ? ex.sets[setIdx - 1] : null;
+      let curKg = set.kg !== ""
+        ? (parseFloat(set.kg) || 0)
+        : (target.defaultKg || (prevSet && parseFloat(prevSet.kg)) || 20);
+      const stepNudge = curKg < 15 && target.high < 15 ? 1 : 2.5;
+      const PX_PER_KG = 24;
+      const MAX_KG = 250;
+
+      let targetBand = "";
+      if (target.low > 0) {
+        const leftPx = target.low * PX_PER_KG;
+        const widthPx = Math.max(10, (target.high - target.low) * PX_PER_KG);
+        targetBand = `<div class="ruler-target-band" style="left:${leftPx - (target.high === target.low ? 5 : 0)}px;width:${widthPx}px;"></div>`;
+      }
+      let labels = "";
+      for (let k = 0; k <= MAX_KG; k += 5) {
+        labels += `<span class="ruler-lbl" style="left:${k * PX_PER_KG}px">${k}</span>`;
+      }
+
+      openSheet(`
+        <h3 class="sheet-title">Set ${escapeHtml(set.setLabel)} · ${escapeHtml(ex.name)}</h3>
+        <p class="sheet-sub">Target ${escapeHtml(set.target || "–")} · Last ${escapeHtml(set.lastTime || "–")}</p>
+        <div class="dial-row">
+          <button class="dial-nudge" id="shKgDown">−${stepNudge}</button>
+          <div class="dial-readout" id="shKgType"><span class="dial-big" id="shKgVal">${formatKg(curKg)}</span><span class="dial-unit">kg</span></div>
+          <button class="dial-nudge" id="shKgUp">+${stepNudge}</button>
+        </div>
+        <div class="ruler-wrap">
+          <div class="ruler-pointer"></div>
+          <div class="ruler-needle"></div>
+          <div class="ruler-scroll" id="shRuler">
+            <div class="ruler-pad"></div>
+            <div class="ruler-strip">
+              ${targetBand}
+              <div class="ruler-ticks"></div>
+              <div class="ruler-labels">${labels}</div>
+            </div>
+            <div class="ruler-pad"></div>
+          </div>
+        </div>
+        <button class="primary-btn" id="shKgDone">Done</button>
+      `);
+
+      const scroller = document.getElementById("shRuler");
+      const valEl = document.getElementById("shKgVal");
+      const half = Math.round(scroller.clientWidth / 2);
+      scroller.querySelectorAll(".ruler-pad").forEach(p => { p.style.flexBasis = half + "px"; });
+      scroller.scrollLeft = curKg * PX_PER_KG;
+
+      const applyKg = (newKg) => {
+        const fmt = formatKg(newKg);
+        if (set.kg !== fmt) {
+          pushSetUndo(day, exIdx, setIdx, ex, set);
+          set.kg = fmt;
+          renderWorkout();
+          clearTimeout(sheetSaveTimer);
+          sheetPendingSave = () => saveSet(day, ex, set, false);
+          sheetSaveTimer = setTimeout(flushSheetSave, 350);
+        }
+      };
+
+      let snapTimer = null;
+      let programmatic = false;
+      scroller.addEventListener("scroll", () => {
+        if (programmatic) return;
+        const snapped = Math.max(0, Math.min(MAX_KG, Math.round((scroller.scrollLeft / PX_PER_KG) * 2) / 2));
+        if (snapped !== curKg) {
+          curKg = snapped;
+          valEl.textContent = formatKg(snapped);
+          if (navigator.vibrate) try { navigator.vibrate(snapped % 2.5 === 0 ? 7 : 3); } catch (_) {}
+          applyKg(snapped);
+        }
+        clearTimeout(snapTimer);
+        snapTimer = setTimeout(() => {
+          const exact = curKg * PX_PER_KG;
+          if (Math.abs(scroller.scrollLeft - exact) > 1) scroller.scrollTo({ left: exact, behavior: "smooth" });
+        }, 110);
+      }, { passive: true });
+
+      const nudge = (delta) => {
+        curKg = Math.max(0, Math.min(MAX_KG, Math.round((curKg + delta) * 2) / 2));
+        valEl.textContent = formatKg(curKg);
+        programmatic = true;
+        scroller.scrollTo({ left: curKg * PX_PER_KG, behavior: "smooth" });
+        setTimeout(() => { programmatic = false; }, 220);
+        applyKg(curKg);
+      };
+      document.getElementById("shKgDown").onclick = () => nudge(-stepNudge);
+      document.getElementById("shKgUp").onclick = () => nudge(stepNudge);
+      document.getElementById("shKgType").onclick = () => {
+        const v = prompt("Weight (kg)", formatKg(curKg));
+        if (v !== null && !isNaN(parseFloat(v))) nudge(parseFloat(v) - curKg);
+      };
+      document.getElementById("shKgDone").onclick = () => {
+        applyKg(curKg);
+        closeSheet();
+      };
+    }
+
+    function openRepsSheet(day, exIdx, setIdx) {
+      const ex = day.exercises[exIdx];
+      const set = ex.sets[setIdx];
+      let curReps = parseInt(set.reps, 10) || 10;
+      const base = curReps;
+      const presets = Array.from(new Set([
+        Math.max(1, base - 2), Math.max(1, base - 1), base, base + 1, base + 2
+      ]));
+
+      openSheet(`
+        <h3 class="sheet-title">${escapeHtml(ex.repsLabel)} · Set ${escapeHtml(set.setLabel)}</h3>
+        <p class="sheet-sub">${escapeHtml(ex.name)}</p>
+        <div class="reps-stepper">
+          <button class="reps-step-btn" id="shRepDown">−</button>
+          <div class="reps-step-val" id="shRepVal">${curReps}</div>
+          <button class="reps-step-btn" id="shRepUp">+</button>
+        </div>
+        <div class="preset-grid">
+          ${presets.map(n => `<button class="preset-btn ${n === curReps ? "sel" : ""}" data-preset="${n}">${n}</button>`).join("")}
+        </div>
+        <button class="primary-btn" id="shRepDone">Done</button>
+      `);
+
+      const valEl = document.getElementById("shRepVal");
+      const commitReps = (n) => {
+        curReps = Math.max(1, Math.min(200, n));
+        valEl.textContent = curReps;
+        document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("sel", Number(b.dataset.preset) === curReps));
+        if (String(curReps) !== String(set.reps)) {
+          pushSetUndo(day, exIdx, setIdx, ex, set);
+          set.reps = String(curReps);
+          set.repsCustom = true;
+          renderWorkout();
+          clearTimeout(sheetSaveTimer);
+          sheetPendingSave = () => saveSet(day, ex, set, true);
+          sheetSaveTimer = setTimeout(flushSheetSave, 300);
+        }
+      };
+
+      document.getElementById("shRepDown").onclick = () => commitReps(curReps - 1);
+      document.getElementById("shRepUp").onclick = () => commitReps(curReps + 1);
+      document.querySelectorAll("[data-preset]").forEach(b => {
+        b.onclick = () => { commitReps(Number(b.dataset.preset)); closeSheet(); };
+      });
+      document.getElementById("shRepDone").onclick = closeSheet;
+    }
 
     function openWeeksSheet() {
       const h = state.home;
@@ -2031,15 +2399,14 @@
       });
     }
 
-    function openRpeSheet(day, ex, set) {
-      if (!ex.isBodyweight && !set.kg) {
-        const auto = parseTargetKg(set.target);
-        if (auto) set.kg = auto;
-      }
+    function openRpeSheet(day, exIdx, setIdx) {
+      const ex = day.exercises[exIdx];
+      const set = ex.sets[setIdx];
+      const autoKg = (!ex.isBodyweight && !set.kg) ? parseTargetKg(set.target) : set.kg;
 
       openSheet(`
         <h3 class="sheet-title">Set ${escapeHtml(set.setLabel)} · ${escapeHtml(ex.name)}</h3>
-        <p class="sheet-sub">${ex.isBodyweight ? "Bodyweight" : (set.kg || "–") + " kg"} × ${escapeHtml(set.reps)} · Aim ${escapeHtml(set.aim || "–")}</p>
+        <p class="sheet-sub">${ex.isBodyweight ? "Bodyweight" : (autoKg || "–") + " kg"} × ${escapeHtml(set.reps)} · Aim ${escapeHtml(set.aim || "–")}</p>
         <div class="rpe-grid">
           ${RPE_META.map(item => {
             const isAim = item.v === String(set.aim);
@@ -2057,6 +2424,8 @@
 
       document.querySelectorAll("[data-rpe]").forEach(btn => {
         btn.onclick = async () => {
+          pushSetUndo(day, exIdx, setIdx, ex, set);
+          if (!ex.isBodyweight && !set.kg && autoKg) set.kg = autoKg;
           set.rpe = btn.dataset.rpe;
           closeSheet();
           renderWorkout();
@@ -2068,6 +2437,7 @@
       const clr = document.getElementById("btnClearRpe");
       if (clr) {
         clr.onclick = async () => {
+          pushSetUndo(day, exIdx, setIdx, ex, set);
           set.rpe = "";
           closeSheet();
           renderWorkout();
@@ -2076,7 +2446,9 @@
       }
     }
 
-    function openSwapSheet(ex) {
+    function openSwapSheet(exIdx) {
+      const day = state.weekData.days[state.dayIndex];
+      const ex = day.exercises[exIdx];
       openSheet(`
         <h3 class="sheet-title">Swap exercise</h3>
         <div>
@@ -2092,6 +2464,19 @@
       document.querySelectorAll("[data-swap-to]").forEach(btn => {
         btn.onclick = async () => {
           const targetEx = btn.dataset.swapTo;
+          const prevSwapValue = ex.swapped ? ex.name : "Swap exercise";
+          state.undoStack.push({
+            type: "swap",
+            ts: Date.now(),
+            week: state.weekNum,
+            dayIndex: state.dayIndex,
+            exIdx,
+            slotRow: ex.slotRow,
+            prevName: ex.name,
+            prevSwapped: ex.swapped,
+            prevSwapValue
+          });
+          updateUndoButton();
           closeSheet();
           if (!isLive()) {
             ex.name = targetEx === "Swap exercise" ? "Original Exercise" : targetEx;
@@ -2325,6 +2710,7 @@
     /* ====================================================================== */
 
     document.getElementById("btnWeeks").onclick = openWeeksSheet;
+    document.getElementById("btnUndo").onclick = performUndo;
     document.getElementById("btnSettings").onclick = openSettingsSheet;
     document.getElementById("btnRefresh").onclick = () => refreshFromSheet(true);
 
