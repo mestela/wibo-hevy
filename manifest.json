@@ -1,7 +1,6 @@
 {
   "name": "WIBO Workout",
-  "short_name": "WIBO Gym",
-  "start_url": "./",
+  "short_name": "WIBO",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
