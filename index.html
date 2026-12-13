@@ -5,751 +5,720 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="WIBO Gym" />
-  <meta name="theme-color" content="#0d0f14" />
+  <meta name="apple-mobile-web-app-title" content="WIBO" />
+  <meta name="theme-color" content="#000000" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <title>WIBO Workout</title>
+  <title>WIBO</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
-      --bg: #0d0f14;
-      --surface: #151922;
-      --surface-2: #1d2330;
-      --surface-3: #262e40;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f3f5f8;
-      --text-2: #9ba3b4;
-      --text-3: #687185;
-      --blue: #2589ff;
-      --blue-soft: rgba(37, 137, 255, 0.16);
-      --green: #22c55e;
-      --green-soft: rgba(34, 197, 94, 0.16);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.18);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.18);
-      --radius: 14px;
+      --bg: #000000;
+      --surface: #141416;
+      --field: #1c1c1e;
+      --field-focus: #262629;
+      --line: #232326;
+      --text: #ffffff;
+      --text-2: #8e8e93;
+      --text-3: #58585d;
+      --blue: #0a84ff;
+      --green: #30d158;
+      --green-tint: rgba(48, 209, 88, 0.13);
+      --amber: #ffd60a;
+      --amber-tint: rgba(255, 214, 10, 0.13);
+      --red: #ff453a;
+      --red-tint: rgba(255, 69, 58, 0.14);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     html, body {
       margin: 0;
       padding: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       font-size: 15px;
-      line-height: 1.4;
+      line-height: 1.35;
       -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
     }
 
     .app {
       max-width: 480px;
       margin: 0 auto;
       min-height: 100dvh;
-      padding-bottom: calc(96px + var(--safe-bottom));
+      padding-bottom: calc(88px + var(--safe-bottom));
     }
 
-    /* Sticky Top Header */
-    .topbar {
+    /* Sticky Top Header — flat, 2 compact rows max */
+    .header {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(13, 15, 20, 0.92);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
-      padding: calc(10px + var(--safe-top)) 16px 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      padding-top: var(--safe-top);
     }
-    .topbar-row {
+
+    .header-top {
+      height: 48px;
+      padding: 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 12px;
     }
-    .brand-btn {
-      display: flex;
-      align-items: center;
-      gap: 7px;
+
+    .week-trigger {
       background: none;
       border: none;
-      color: var(--text);
       padding: 0;
-      font-size: 16px;
-      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 17px;
+      font-weight: 600;
       letter-spacing: -0.02em;
       cursor: pointer;
     }
-    .badge-demo {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--amber-soft);
-      color: var(--amber);
+    .week-trigger svg { color: var(--text-2); }
+
+    .header-meta {
+      font-size: 13px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+      margin-left: auto;
+      margin-right: 4px;
     }
-    .badge-live {
-      background: var(--green-soft);
-      color: var(--green);
-    }
-    .top-actions {
+
+    .header-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
+
     .icon-btn {
-      height: 34px;
-      min-width: 34px;
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      cursor: pointer;
-    }
-    .icon-btn.primary {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #fff;
-    }
-    .icon-btn:active { opacity: 0.75; transform: scale(0.97); }
-
-    /* Sign-in Banner when configured but token expired/signed out */
-    .auth-banner {
-      margin: 10px 14px 2px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, rgba(37, 137, 255, 0.16), rgba(37, 137, 255, 0.06));
-      border: 1px solid rgba(37, 137, 255, 0.35);
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .auth-banner.visible { display: flex; }
-    .auth-banner-text { font-size: 13px; color: var(--text-2); }
-    .auth-banner-text strong { color: var(--text); display: block; font-size: 13.5px; }
-    .google-btn {
-      flex-shrink: 0;
-      height: 38px;
-      padding: 0 14px;
-      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
       border: none;
-      background: #fff;
-      color: #1f1f1f;
-      font-size: 13px;
-      font-weight: 700;
+      background: transparent;
+      color: var(--text-2);
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      justify-content: center;
       cursor: pointer;
     }
-    .google-btn:active { opacity: 0.85; }
-    .google-btn.full {
-      width: 100%;
-      height: 46px;
-      justify-content: center;
-      font-size: 15px;
-    }
+    .icon-btn:active { background: var(--field); color: var(--text); }
+    .icon-btn.active { color: var(--blue); }
 
-    /* Live Stats Strip */
-    .stats-strip {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-    .stat-cell { display: flex; flex-direction: column; }
-    .stat-label { font-size: 11px; color: var(--text-3); font-weight: 500; }
-    .stat-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
-    .stat-val.blue { color: var(--blue); }
-
-    /* Day Tabs */
+    /* Day Tab Bar — simple underlined tabs */
     .day-tabs {
       display: flex;
-      gap: 8px;
-      padding: 12px 16px 6px;
+      padding: 0 12px;
+      gap: 4px;
       overflow-x: auto;
       scrollbar-width: none;
     }
     .day-tabs::-webkit-scrollbar { display: none; }
+
     .day-tab {
+      position: relative;
       flex: 1 0 auto;
-      padding: 9px 14px;
-      border-radius: 11px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      height: 40px;
+      padding: 0 10px;
+      border: none;
+      background: none;
       color: var(--text-2);
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 500;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
     }
     .day-tab.active {
-      background: var(--blue-soft);
-      border-color: var(--blue);
-      color: var(--blue);
-    }
-    .day-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--surface-3); }
-    .day-dot.done { background: var(--green); }
-    .day-dot.partial { background: var(--amber); }
-
-    /* Week Selector Bar */
-    .week-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 16px 2px;
-      gap: 10px;
-    }
-    .week-select {
-      background: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 11px;
-      font-size: 13px;
       font-weight: 600;
-      max-width: 72%;
     }
-    .sync-pill {
-      font-size: 11px;
-      color: var(--text-3);
-      display: flex;
+    .day-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 0;
+      height: 2px;
+      background: var(--blue);
+    }
+    .day-check {
+      color: var(--green);
+      display: inline-flex;
+    }
+
+    /* Notice strip — only rendered when user actually needs to act (sign in / offline / error) */
+    .notice-bar {
+      display: none;
       align-items: center;
-      gap: 5px;
-    }
-    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
-    .sync-dot.saving { background: var(--blue); animation: pulse 1s infinite; }
-    .sync-dot.offline { background: var(--amber); }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-    .content {
-      padding: 10px 14px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* Exercise Card */
-    .ex-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 12px 12px;
-    }
-    .ex-header {
-      display: flex;
-      align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-    .ex-title {
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--blue);
-      letter-spacing: -0.01em;
-      line-height: 1.25;
-    }
-    .ex-swapped-tag {
-      display: inline-block;
-      margin-top: 3px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--amber);
-      background: var(--amber-soft);
-      padding: 1px 7px;
-      border-radius: 6px;
-    }
-    .swap-btn {
-      flex-shrink: 0;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      font-size: 13.5px;
       color: var(--text-2);
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 12px;
+    }
+    .notice-bar.visible { display: flex; }
+    .notice-btn {
+      flex-shrink: 0;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
-    .swap-btn:active { opacity: 0.7; }
+
+    /* Exercise Blocks — full-bleed, no boxed cards */
+    .ex-block {
+      padding: 20px 0 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ex-head {
+      padding: 0 16px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ex-name {
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--blue);
+      letter-spacing: -0.015em;
+    }
+
+    .ex-swap {
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      padding: 4px 0 4px 8px;
+      color: var(--text-2);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .ex-swap:active { color: var(--text); }
 
     .ex-note {
-      background: rgba(37, 137, 255, 0.08);
-      border-left: 3px solid var(--blue);
-      border-radius: 0 8px 8px 0;
-      padding: 7px 10px;
-      margin-bottom: 10px;
-      font-size: 12.5px;
+      padding: 4px 16px 0;
+      font-size: 13px;
       color: var(--text-2);
       white-space: pre-line;
     }
 
-    .set-grid-head {
+    /* Set Table */
+    .set-head {
       display: grid;
-      grid-template-columns: 32px 1fr 70px 52px 66px;
-      gap: 6px;
-      padding: 0 4px 6px;
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-3);
+      grid-template-columns: 32px 1fr 68px 54px 64px;
+      gap: 8px;
+      padding: 14px 16px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
       text-align: center;
     }
-    .set-grid-head div:nth-child(2) { text-align: left; }
+    .set-head div:nth-child(2) { text-align: left; }
 
     .set-row {
       display: grid;
-      grid-template-columns: 32px 1fr 70px 52px 66px;
-      gap: 6px;
+      grid-template-columns: 32px 1fr 68px 54px 64px;
+      gap: 8px;
       align-items: center;
-      padding: 6px 4px;
-      border-radius: 10px;
-      margin-bottom: 4px;
-      transition: background 0.15s ease;
+      padding: 6px 16px;
     }
-    .set-row.done-green { background: var(--green-soft); }
-    .set-row.done-amber { background: var(--amber-soft); }
-    .set-row.done-red { background: var(--red-soft); }
-    .set-row.done-na { background: rgba(255, 255, 255, 0.05); opacity: 0.65; }
+    .set-row.done-green { background: var(--green-tint); }
+    .set-row.done-amber { background: var(--amber-tint); }
+    .set-row.done-red { background: var(--red-tint); }
+    .set-row.done-na { opacity: 0.45; }
 
-    .set-num {
-      font-size: 13px;
-      font-weight: 700;
+    .set-idx {
+      font-size: 14px;
+      font-weight: 600;
       color: var(--text-2);
       text-align: center;
-      background: var(--surface-2);
-      height: 36px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      font-variant-numeric: tabular-nums;
     }
-    .set-row[class*="done-"] .set-num { background: rgba(0, 0, 0, 0.25); color: var(--text); }
+    .set-row[class*="done-"] .set-idx { color: var(--text); }
 
-    .set-ref { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .set-target-btn {
+    .set-ref {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .set-target {
       background: none;
       border: none;
       padding: 0;
       text-align: left;
+      font-size: 13.5px;
+      font-weight: 500;
       color: var(--text);
-      font-size: 12.5px;
-      font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .set-prev {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-3);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
     }
+    .set-row[class*="done-"] .set-prev { color: var(--text-2); }
 
-    .set-input {
+    .num-input {
       width: 100%;
-      height: 40px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+      height: 38px;
+      border: none;
+      border-radius: 8px;
+      background: var(--field);
       color: var(--text);
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 600;
       text-align: center;
       font-variant-numeric: tabular-nums;
       outline: none;
       -moz-appearance: textfield;
     }
-    .set-input:focus { border-color: var(--blue); background: #1a2436; }
-    .set-input.bw { font-size: 12px; color: var(--text-3); background: rgba(255, 255, 255, 0.03); }
-    .set-row[class*="done-"] .set-input {
-      background: rgba(0, 0, 0, 0.24);
-      border-color: rgba(255, 255, 255, 0.12);
-    }
+    .num-input::placeholder { color: var(--text-3); font-weight: 500; }
+    .num-input:focus { background: var(--field-focus); box-shadow: inset 0 0 0 1.5px var(--blue); }
+    .num-input.bw { background: transparent; color: var(--text-3); font-size: 13px; }
+    .set-row[class*="done-"] .num-input { background: rgba(0, 0, 0, 0.28); }
+    .set-row[class*="done-"] .num-input.bw { background: transparent; }
 
-    .rpe-btn {
+    .rpe-cell {
       width: 100%;
-      height: 40px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-2);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      line-height: 1.05;
-    }
-    .rpe-btn .aim-sub { font-size: 9.5px; font-weight: 600; color: var(--text-3); }
-    .rpe-btn.logged-green { background: var(--green); border-color: var(--green); color: #052e16; }
-    .rpe-btn.logged-amber { background: var(--amber); border-color: var(--amber); color: #2b1800; }
-    .rpe-btn.logged-red { background: var(--red); border-color: var(--red); color: #fff; }
-    .rpe-btn.logged-na { background: var(--surface-3); border-color: var(--surface-3); color: var(--text-2); }
-    .rpe-btn[class*="logged-"] .aim-sub { color: inherit; opacity: 0.78; }
-
-    /* Check-in Card */
-    .checkin-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .checkin-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
-    .field-label { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 5px; display: block; }
-    .text-input, .select-input, textarea.text-input {
-      width: 100%;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14px;
-      padding: 10px 12px;
-      outline: none;
-    }
-    .text-input:focus, .select-input:focus { border-color: var(--blue); }
-
-    .pain-grid { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
-    .pain-pill {
-      height: 36px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-2);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .pain-pill.active-low { background: var(--green); border-color: var(--green); color: #052e16; }
-    .pain-pill.active-mid { background: var(--amber); border-color: var(--amber); color: #2b1800; }
-    .pain-pill.active-high { background: var(--red); border-color: var(--red); color: #fff; }
-
-    .finish-btn {
-      width: 100%;
-      height: 46px;
-      border-radius: 12px;
+      height: 38px;
       border: none;
-      background: var(--blue);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .finish-btn:active { opacity: 0.85; }
-    .secondary-btn {
-      width: 100%;
-      height: 42px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+      border-radius: 8px;
+      background: var(--field);
       color: var(--text-2);
       font-size: 13.5px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       cursor: pointer;
-    }
-
-    /* Home Overview */
-    .home-hero {
-      background: linear-gradient(135deg, #162238, #151922);
-      border: 1px solid rgba(37, 137, 255, 0.25);
-      border-radius: var(--radius);
-      padding: 16px;
-    }
-    .home-hero h2 { margin: 0 0 4px; font-size: 20px; }
-    .home-hero p { margin: 0; color: var(--text-2); font-size: 13.5px; }
-    .week-list { display: flex; flex-direction: column; gap: 8px; }
-    .week-row-btn {
       display: flex;
       align-items: center;
+      justify-content: center;
+    }
+    .rpe-cell:active { opacity: 0.75; }
+    .rpe-cell.logged-green { background: var(--green); color: #000; }
+    .rpe-cell.logged-amber { background: var(--amber); color: #000; }
+    .rpe-cell.logged-red { background: var(--red); color: #fff; }
+    .rpe-cell.logged-na { background: var(--field-focus); color: var(--text-2); }
+
+    /* Session Check-in — flat section at bottom */
+    .checkin {
+      padding: 22px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .checkin-head {
+      display: flex;
+      align-items: baseline;
       justify-content: space-between;
-      padding: 13px 14px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+    }
+    .checkin-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .checkin-date {
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-2);
+      margin-bottom: 6px;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      background: var(--field);
       color: var(--text);
-      font-size: 14px;
+      font-size: 15px;
+      padding: 10px 12px;
+      outline: none;
+    }
+    .text-input:focus, .select-input:focus { box-shadow: inset 0 0 0 1.5px var(--blue); }
+
+    .pain-row {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 4px;
+    }
+    .pain-num {
+      height: 36px;
+      border: none;
+      border-radius: 7px;
+      background: var(--field);
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .pain-num.p-low { background: var(--green); color: #000; }
+    .pain-num.p-mid { background: var(--amber); color: #000; }
+    .pain-num.p-high { background: var(--red); color: #fff; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 10px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
-      text-align: left;
     }
-    .week-row-btn.current { border-color: var(--blue); background: var(--blue-soft); }
-    .dots-visual { display: flex; gap: 5px; }
-    .dot-big { width: 9px; height: 9px; border-radius: 50%; background: var(--surface-3); }
-    .dot-big.done { background: var(--green); }
-    .pr-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
-    .pr-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .pr-val { font-weight: 800; color: var(--green); font-size: 16px; }
+    .primary-btn:active { opacity: 0.85; }
 
-    /* Floating Rest Timer Bar */
+    .google-btn {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 10px;
+      background: #fff;
+      color: #111;
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .google-btn:active { opacity: 0.85; }
+
+    .subtle-btn {
+      width: 100%;
+      height: 42px;
+      border: none;
+      border-radius: 10px;
+      background: var(--field);
+      color: var(--text-2);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Floating Rest Timer — minimal, only visible when active */
     .rest-bar {
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
-      bottom: calc(14px + var(--safe-bottom));
+      bottom: calc(12px + var(--safe-bottom));
       width: calc(100% - 24px);
       max-width: 456px;
-      background: #141d2e;
-      border: 1px solid rgba(37, 137, 255, 0.45);
-      border-radius: 16px;
-      padding: 10px 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      background: var(--field);
+      border: 1px solid #2e2e32;
+      border-radius: 12px;
+      overflow: hidden;
       display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      flex-direction: column;
       z-index: 60;
     }
     .rest-bar.visible { display: flex; }
-    .rest-time { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--blue); min-width: 64px; }
-    .rest-controls { display: flex; gap: 6px; }
-    .rest-chip {
-      height: 34px;
+    .rest-progress {
+      height: 2px;
+      background: var(--blue);
+      width: 100%;
+      transition: width 1s linear;
+    }
+    .rest-inner {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .rest-clock {
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      min-width: 56px;
+    }
+    .rest-actions { display: flex; gap: 6px; }
+    .rest-btn {
+      height: 32px;
       padding: 0 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+      border: none;
+      border-radius: 7px;
+      background: #2c2c30;
       color: var(--text);
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .rest-chip.skip { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .rest-btn.skip { background: var(--blue); color: #fff; }
 
-    /* Bottom Sheet Modal */
-    .sheet-backdrop {
+    /* Bottom Sheet */
+    .backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.7);
       z-index: 80;
       display: none;
       align-items: flex-end;
       justify-content: center;
     }
-    .sheet-backdrop.open { display: flex; }
+    .backdrop.open { display: flex; }
     .sheet {
       width: 100%;
       max-width: 480px;
       background: var(--surface);
-      border-top: 1px solid var(--border);
-      border-radius: 20px 20px 0 0;
-      padding: 14px 16px calc(22px + var(--safe-bottom));
-      max-height: 86dvh;
+      border-top: 1px solid var(--line);
+      border-radius: 16px 16px 0 0;
+      padding: 12px 16px calc(22px + var(--safe-bottom));
+      max-height: 85dvh;
       overflow-y: auto;
     }
-    .sheet-handle { width: 38px; height: 4px; background: var(--surface-3); border-radius: 999px; margin: 0 auto 12px; }
-    .sheet-title { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
-    .sheet-sub { font-size: 13px; color: var(--text-2); margin: 0 0 14px; }
+    .handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 2px;
+      background: #3a3a3f;
+      margin: 0 auto 14px;
+    }
+    .sheet-title {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .sheet-sub {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      color: var(--text-2);
+    }
 
-    .rpe-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-    .rpe-option {
-      padding: 12px 6px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+    /* RPE Grid */
+    .rpe-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .rpe-opt {
+      height: 54px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: var(--field);
       color: var(--text);
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      justify-content: center;
+      gap: 1px;
     }
-    .rpe-option .num { font-size: 17px; font-weight: 800; }
-    .rpe-option .hint { font-size: 10px; color: var(--text-3); }
-    .rpe-option.aim-match { border-color: var(--green); background: var(--green-soft); }
-    .rpe-option.selected { border-color: var(--blue); background: var(--blue); color: #fff; }
-    .rpe-option.selected .hint { color: rgba(255,255,255,0.85); }
+    .rpe-opt .n { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .rpe-opt .h { font-size: 11px; color: var(--text-2); }
+    .rpe-opt.aim { border-color: var(--green); }
+    .rpe-opt.aim .h { color: var(--green); }
+    .rpe-opt.sel { background: var(--blue); color: #fff; }
+    .rpe-opt.sel .h { color: rgba(255, 255, 255, 0.85); }
 
-    .swap-option {
+    /* Plain list rows in sheets (Weeks, Swaps, PRs) */
+    .list-row {
       width: 100%;
-      text-align: left;
-      padding: 13px 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+      padding: 13px 4px;
+      border: none;
+      border-bottom: 1px solid var(--line);
+      background: none;
       color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      margin-bottom: 8px;
+      font-size: 15px;
+      text-align: left;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
     }
-    .swap-option.revert { border-color: rgba(245, 158, 11, 0.4); color: var(--amber); }
+    .list-row:last-child { border-bottom: none; }
+    .list-row.current { color: var(--blue); font-weight: 600; }
+    .list-row.danger { color: var(--amber); }
 
-    .seg-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: 11px;
-      margin-bottom: 14px;
+    .dots { display: inline-flex; gap: 5px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #303036; }
+    .dot.on { background: var(--green); }
+
+    .pr-section {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
     }
-    .seg-tab {
-      height: 34px;
-      border-radius: 8px;
-      border: none;
-      background: transparent;
+    .pr-section h4 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 600;
       color: var(--text-2);
-      font-size: 12.5px;
-      font-weight: 700;
+    }
+    .pr-line {
+      padding: 8px 0;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+    .pr-line strong { font-variant-numeric: tabular-nums; }
+
+    details.alt-mode {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    details.alt-mode summary {
+      font-size: 13px;
+      color: var(--text-2);
+      cursor: pointer;
+      list-style: none;
+    }
+    details.alt-mode summary::-webkit-details-marker { display: none; }
+
+    .rest-choices {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .rest-choice {
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: var(--field);
+      color: var(--text-2);
+      font-size: 13.5px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .seg-tab.active { background: var(--surface-3); color: var(--text); }
+    .rest-choice.sel { background: var(--blue); color: #fff; }
 
     .toast {
       position: fixed;
-      top: calc(64px + var(--safe-top));
+      top: calc(58px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
-      background: #1d2638;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #242428;
       color: var(--text);
       padding: 8px 14px;
-      border-radius: 999px;
+      border-radius: 8px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
       z-index: 95;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.18s ease;
     }
     .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
   <div class="app">
-    <header class="topbar">
-      <div class="topbar-row">
-        <button class="brand-btn" id="btnHome">
-          <span id="brandTitle">WIBO Gym</span>
-          <span class="badge-demo" id="modeBadge">Demo</span>
+    <header class="header">
+      <div class="header-top">
+        <button class="week-trigger" id="btnWeeks">
+          <span id="weekTitle">Week 2</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
-        <div class="top-actions">
-          <button class="icon-btn" id="btnRestQuick" title="Rest timer">⏱ <span id="restQuickLabel">90s</span></button>
-          <button class="icon-btn" id="btnRefresh" title="Refresh from Sheet">↻</button>
-          <button class="icon-btn" id="btnSettings" title="Connect Google Sheet">⚙︎</button>
+
+        <div class="header-meta" id="headerMeta">0/12 sets</div>
+
+        <div class="header-actions">
+          <button class="icon-btn" id="btnRest" aria-label="Start rest timer">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="2" x2="15" y2="2"/></svg>
+          </button>
+          <button class="icon-btn" id="btnRefresh" aria-label="Refresh">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
+          <button class="icon-btn" id="btnSettings" aria-label="Settings">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="10" cy="18" r="2" fill="var(--bg)"/></svg>
+          </button>
         </div>
       </div>
 
-      <div class="stats-strip" id="statsStrip">
-        <div class="stat-cell">
-          <span class="stat-label">Duration</span>
-          <span class="stat-val blue" id="statDuration">0:00</span>
-        </div>
-        <div class="stat-cell">
-          <span class="stat-label">Volume</span>
-          <span class="stat-val" id="statVolume">0 kg</span>
-        </div>
-        <div class="stat-cell">
-          <span class="stat-label">Sets</span>
-          <span class="stat-val" id="statSets">0 / 0</span>
-        </div>
-      </div>
+      <nav class="day-tabs" id="dayTabs"></nav>
     </header>
 
-    <!-- Shown when Google Sign-In is configured but user needs to sign in / re-auth -->
-    <div class="auth-banner" id="authBanner">
-      <div class="auth-banner-text">
-        <strong id="authBannerTitle">Sign in to sync your Sheet</strong>
-        <span id="authBannerSub">Uses your Google account permissions directly</span>
-      </div>
-      <button class="google-btn" id="btnBannerSignIn">
-        <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-        Sign in
-      </button>
+    <div class="notice-bar" id="noticeBar">
+      <span id="noticeText"></span>
+      <button class="notice-btn" id="noticeAction"></button>
     </div>
 
-    <div id="viewWorkout">
-      <div class="week-bar">
-        <select class="week-select" id="weekSelect"></select>
-        <div class="sync-pill">
-          <span class="sync-dot" id="syncDot"></span>
-          <span id="syncText">Synced</span>
-        </div>
-      </div>
-
-      <div class="day-tabs" id="dayTabs"></div>
-      <main class="content" id="exerciseList"></main>
-    </div>
-
-    <div id="viewHome" style="display:none;">
-      <main class="content" id="homeContent"></main>
-    </div>
+    <main id="workoutMain"></main>
   </div>
 
   <!-- Floating Rest Timer -->
   <div class="rest-bar" id="restBar">
-    <div>
-      <div style="font-size:10px;color:var(--text-3);text-transform:uppercase;font-weight:700;letter-spacing:.05em;">Rest Timer</div>
-      <div class="rest-time" id="restDisplay">1:30</div>
-    </div>
-    <div class="rest-controls">
-      <button class="rest-chip" id="restMinus">-15s</button>
-      <button class="rest-chip" id="restPlus">+15s</button>
-      <button class="rest-chip skip" id="restSkip">Skip</button>
+    <div class="rest-progress" id="restProgress"></div>
+    <div class="rest-inner">
+      <div class="rest-clock" id="restDisplay">1:30</div>
+      <div class="rest-actions">
+        <button class="rest-btn" id="restMinus">-15s</button>
+        <button class="rest-btn" id="restPlus">+15s</button>
+        <button class="rest-btn skip" id="restSkip">Skip</button>
+      </div>
     </div>
   </div>
 
   <!-- Bottom Sheet -->
-  <div class="sheet-backdrop" id="sheetBackdrop">
-    <div class="sheet" id="sheetBody"></div>
+  <div class="backdrop" id="backdrop">
+    <div class="sheet" id="sheet"></div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
     /* ====================================================================== */
-    /*  CONFIG (hardcode your trainer's OAuth Client ID once so clients only  */
-    /*  need to tap their personal ?sheet=... link and Sign in with Google!)  */
+    /*  CONFIG                                                                */
     /* ====================================================================== */
 
-    const DEFAULT_GOOGLE_CLIENT_ID = ""; // e.g. "1234567890-abc.apps.googleusercontent.com"
-    const DEFAULT_SHEET_ID = "";         // Optional fallback sheet ID
-    const DEFAULT_API_URL = "";          // Optional Apps Script fallback URL
+    const DEFAULT_GOOGLE_CLIENT_ID = "";
+    const DEFAULT_SHEET_ID = "";
+    const DEFAULT_API_URL = "";
     const DEFAULT_API_KEY = "";
 
     const SHEETS_API_BASE = "https://sheets.googleapis.com/v4/spreadsheets";
     const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 
-    // Fixed WIBOPERFORMANCE grid geometry
     const DAY_START_ROW = 17;
     const DAY_STRIDE = 56;
     const MAX_DAYS = 5;
@@ -769,30 +738,26 @@
       { v: "9",   hint: "1 left" },
       { v: "9.5", hint: "0–1 left" },
       { v: "10",  hint: "Max" },
-      { v: "N/A", hint: "Skipped" }
+      { v: "N/A", hint: "Skip" }
     ];
-
-    /* ====================================================================== */
-    /*  DEMO DATA (used before connecting a real Google Sheet)                */
-    /* ====================================================================== */
 
     const DEMO_HOME = {
       brand: "WIBOPERFORMANCE",
-      greeting: "Hi Matt",
+      greeting: "Matt",
       activeWeek: 2,
-      statusBanner: "Week 1 done ✓ Great work",
-      sessionsSummary: "4 sessions done",
+      statusBanner: "Week 1 complete",
+      sessionsSummary: "4 sessions",
       weeks: [
-        { week: 1, label: "Week 1 · 7 Dec", dots: "●●●●", doneCount: 4, totalCount: 4, isCurrent: false },
-        { week: 2, label: "Week 2 · 14 Dec", dots: "○○○○", doneCount: 0, totalCount: 4, isCurrent: true },
-        { week: 3, label: "Week 3 · 21 Dec", dots: "○○○○", doneCount: 0, totalCount: 4, isCurrent: false },
-        { week: 4, label: "Week 4 · 28 Dec", dots: "○○○○", doneCount: 0, totalCount: 4, isCurrent: false },
-        { week: 5, label: "Week 5 · 4 Jan", dots: "○○○○", doneCount: 0, totalCount: 4, isCurrent: false },
-        { week: 6, label: "Week 6 · 11 Jan", dots: "○○○○", doneCount: 0, totalCount: 4, isCurrent: false },
-        { week: 7, label: "Week 7 · 18 Jan", dots: "○○○○", doneCount: 0, totalCount: 4, isCurrent: false },
-        { week: 8, label: "Week 8 · 25 Jan", dots: "○○○○", doneCount: 0, totalCount: 4, isCurrent: false },
-        { week: 9, label: "Week 9 · 1 Feb", dots: "○○○○", doneCount: 0, totalCount: 4, isCurrent: false },
-        { week: 10, label: "Week 10 · 8 Feb", dots: "○○○○", doneCount: 0, totalCount: 4, isCurrent: false }
+        { week: 1, label: "Week 1 · 7 Dec", doneCount: 4, totalCount: 4, isCurrent: false },
+        { week: 2, label: "Week 2 · 14 Dec", doneCount: 0, totalCount: 4, isCurrent: true },
+        { week: 3, label: "Week 3 · 21 Dec", doneCount: 0, totalCount: 4, isCurrent: false },
+        { week: 4, label: "Week 4 · 28 Dec", doneCount: 0, totalCount: 4, isCurrent: false },
+        { week: 5, label: "Week 5 · 4 Jan", doneCount: 0, totalCount: 4, isCurrent: false },
+        { week: 6, label: "Week 6 · 11 Jan", doneCount: 0, totalCount: 4, isCurrent: false },
+        { week: 7, label: "Week 7 · 18 Jan", doneCount: 0, totalCount: 4, isCurrent: false },
+        { week: 8, label: "Week 8 · 25 Jan", doneCount: 0, totalCount: 4, isCurrent: false },
+        { week: 9, label: "Week 9 · 1 Feb", doneCount: 0, totalCount: 4, isCurrent: false },
+        { week: 10, label: "Week 10 · 8 Feb", doneCount: 0, totalCount: 4, isCurrent: false }
       ],
       highlights: [
         { exercise: "Back Squat – Tempo (3:1:0)", value: "52.5 kg" },
@@ -804,17 +769,16 @@
     const DEMO_WEEKS = {
       2: {
         week: 2,
-        title: "Week 2 of 10 · 14 Dec · Building",
-        safetyNote: "Some discomfort is normal and safe. Stop and tell your coach if pain is sharp or worse the next day.",
+        title: "Week 2 · 14 Dec",
         days: [
           {
-            dayIndex: 0, dayRow: 17, name: "Day 1", summary: "0/12 sets",
+            dayIndex: 0, dayRow: 17, name: "Day 1",
             exercises: [
               {
-                slot: 0, slotRow: 18, name: "Back Squat – Tempo (3:1:0)", swapped: false, swapValue: "Swap exercise",
+                slot: 0, slotRow: 18, name: "Back Squat – Tempo (3:1:0)", swapped: false,
                 swapOptions: ["Front Squat", "Hack Squat", "Goblet Squat", "Safety Bar Squat", "Single-Leg Box Squat"],
-                note: "Tempo 3:1:0: 3 s down · 1 s pause · up with intent\nWarm-up: bar × 8 · 32.5 × 5",
-                repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "Tempo 3:1:0 · Warm-up: bar × 8, 32.5 × 5",
+                repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 21, setLabel: "1", lastTime: "52.5 × 6 @ 6", target: "52.5 kg", reps: "6", aim: "6.5", kg: "", rpe: "" },
                   { row: 22, setLabel: "2", lastTime: "45 × 6 @ 5.5", target: "45 kg", reps: "6", aim: "6", kg: "", rpe: "" },
@@ -822,9 +786,9 @@
                 ]
               },
               {
-                slot: 1, slotRow: 28, name: "Seated Cable Row", swapped: false, swapValue: "Swap exercise",
+                slot: 1, slotRow: 28, name: "Seated Cable Row", swapped: false,
                 swapOptions: ["Machine Row", "Chest-Supported DB Row", "TRX Row – High Angle", "Chest-Supported T-Bar Row", "Lat Pulldown"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 31, setLabel: "1", lastTime: "50 × 12 @ 6", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 32, setLabel: "2", lastTime: "52 × 12 @ 6.5", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -832,9 +796,9 @@
                 ]
               },
               {
-                slot: 2, slotRow: 38, name: "Machine Chest Press", swapped: false, swapValue: "Swap exercise",
+                slot: 2, slotRow: 38, name: "Machine Chest Press", swapped: false,
                 swapOptions: ["Push-Up", "DB Bench Press", "Seated Cable Chest Press", "Smith Machine Bench Press", "Incline Bench Press"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 41, setLabel: "1", lastTime: "49.5 × 12 @ 6.5", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 42, setLabel: "2", lastTime: "49.5 × 12 @ 6.5", target: "47.5–52.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -842,26 +806,26 @@
                 ]
               },
               {
-                slot: 3, slotRow: 48, name: "Ab Wheel from Knees", swapped: false, swapValue: "Swap exercise",
+                slot: 3, slotRow: 48, name: "Ab Wheel from Knees", swapped: false,
                 swapOptions: ["Body Saw", "Stir the Pot", "Band-Resisted Dead Bug", "Ab Wheel Standing", "Pallof Press"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: true,
+                note: "", repsLabel: "Reps", isBodyweight: true,
                 sets: [
-                  { row: 51, setLabel: "1", lastTime: "8 @ 6.5", target: "Body weight", reps: "8", aim: "7", kg: "", rpe: "" },
-                  { row: 52, setLabel: "2", lastTime: "8 @ 6.5", target: "Body weight", reps: "8", aim: "7", kg: "", rpe: "" },
-                  { row: 53, setLabel: "3", lastTime: "8 @ 6.5", target: "Body weight", reps: "8", aim: "7", kg: "", rpe: "" }
+                  { row: 51, setLabel: "1", lastTime: "8 @ 6.5", target: "Bodyweight", reps: "8", aim: "7", kg: "", rpe: "" },
+                  { row: 52, setLabel: "2", lastTime: "8 @ 6.5", target: "Bodyweight", reps: "8", aim: "7", kg: "", rpe: "" },
+                  { row: 53, setLabel: "3", lastTime: "8 @ 6.5", target: "Bodyweight", reps: "8", aim: "7", kg: "", rpe: "" }
                 ]
               }
             ],
             checkin: { dateRow: 68, date: "", note: "", painScore: "", painWhere: "", worseExercise: "" }
           },
           {
-            dayIndex: 1, dayRow: 73, name: "Day 2", summary: "0/15 sets",
+            dayIndex: 1, dayRow: 73, name: "Day 2",
             exercises: [
               {
-                slot: 0, slotRow: 74, name: "Bench Press – Long Pause (0:2:0)", swapped: false, swapValue: "Swap exercise",
+                slot: 0, slotRow: 74, name: "Bench Press – Long Pause (0:2:0)", swapped: false,
                 swapOptions: ["Close-Grip Bench Press", "DB Bench Press", "Push-Up", "Smith Machine Bench Press", "Incline Bench Press"],
-                note: "Tempo 0:2:0: down with control · 2 s pause · up with intent\nWarm-up: bar × 8 · 27.5 × 5",
-                repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "Tempo 0:2:0 · Warm-up: bar × 8, 27.5 × 5",
+                repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 77, setLabel: "1", lastTime: "42.5 × 8 @ 6", target: "45 kg", reps: "6", aim: "6.5", kg: "", rpe: "" },
                   { row: 78, setLabel: "2", lastTime: "45 × 6 @ 5.5", target: "40 kg", reps: "6", aim: "6", kg: "", rpe: "" },
@@ -869,9 +833,9 @@
                 ]
               },
               {
-                slot: 1, slotRow: 84, name: "Machine Shoulder Press", swapped: false, swapValue: "Swap exercise",
+                slot: 1, slotRow: 84, name: "Machine Shoulder Press", swapped: false,
                 swapOptions: ["Landmine Press", "Seated DB Shoulder Press", "Standing DB Shoulder Press", "Half-Kneeling Landmine Press", "Pike Push-Up"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 87, setLabel: "1", lastTime: "32 × 12 @ 10", target: "30–35 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 88, setLabel: "2", lastTime: "20 × 12 @ 9", target: "30–35 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -879,9 +843,9 @@
                 ]
               },
               {
-                slot: 2, slotRow: 94, name: "Tricep Pushdown (bar)", swapped: false, swapValue: "Swap exercise",
+                slot: 2, slotRow: 94, name: "Tricep Pushdown (bar)", swapped: false,
                 swapOptions: ["DB Kickback", "Bench Dip", "Overhead Cable Extension", "Skullcrusher", "DB Skullcrusher"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 97, setLabel: "1", lastTime: "15 × 12 @ 6.5", target: "12.5–17.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 98, setLabel: "2", lastTime: "15 × 12 @ 6.5", target: "12.5–17.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -889,9 +853,9 @@
                 ]
               },
               {
-                slot: 3, slotRow: 104, name: "Lateral Raise", swapped: false, swapValue: "Swap exercise",
+                slot: 3, slotRow: 104, name: "Lateral Raise", swapped: false,
                 swapOptions: ["Cable Lateral Raise", "Seated Lateral Raise", "Machine Lateral Raise", "Lean-Away Lateral Raise", "Incline Y-Raise"],
-                note: "Per dumbbell.", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "Per dumbbell.", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 107, setLabel: "1", lastTime: "6 × 12 @ 6", target: "6–8 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 108, setLabel: "2", lastTime: "7 × 12 @ 6.5", target: "6–8 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -899,9 +863,9 @@
                 ]
               },
               {
-                slot: 4, slotRow: 114, name: "Half-Kneeling Pallof Press", swapped: false, swapValue: "Swap exercise",
+                slot: 4, slotRow: 114, name: "Half-Kneeling Pallof Press", swapped: false,
                 swapOptions: ["Bird Dog", "Pallof Press", "Suitcase Deadlift", "Side Plank from Knees", "Band-Resisted Dead Bug"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 117, setLabel: "1", lastTime: "5 × 12 @ 6.5", target: "5–10 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 118, setLabel: "2", lastTime: "7.5 × 12 @ 6.5", target: "5–10 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -912,12 +876,13 @@
             checkin: { dateRow: 124, date: "", note: "", painScore: "", painWhere: "", worseExercise: "" }
           },
           {
-            dayIndex: 2, dayRow: 129, name: "Day 3", summary: "0/12 sets",
+            dayIndex: 2, dayRow: 129, name: "Day 3",
             exercises: [
               {
-                slot: 0, slotRow: 130, name: "Hip Thrust Machine", swapped: false, swapValue: "Swap exercise",
+                slot: 0, slotRow: 130, name: "Hip Thrust Machine", swapped: false,
                 swapOptions: ["DB Hip Thrust", "Glute Bridge", "Barbell Glute Bridge", "Cable Kickback", "KB Deadlift"],
-                note: "Warm-up: 2 lighter sets, about half then three-quarters", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "Warm-up: 2 lighter sets (half, then three-quarters)",
+                repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 133, setLabel: "1", lastTime: "75 × 6 @ 6", target: "75 kg", reps: "6", aim: "6.5", kg: "", rpe: "" },
                   { row: 134, setLabel: "2", lastTime: "65 × 6 @ 5.5", target: "65 kg", reps: "6", aim: "6", kg: "", rpe: "" },
@@ -925,9 +890,9 @@
                 ]
               },
               {
-                slot: 1, slotRow: 140, name: "Lying Leg Curl", swapped: false, swapValue: "Swap exercise",
+                slot: 1, slotRow: 140, name: "Lying Leg Curl", swapped: false,
                 swapOptions: ["Seated Leg Curl", "Swiss Ball Leg Curl", "Assisted Nordic Curl", "Slider Leg Curl", "Single-Leg Leg Curl"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 143, setLabel: "1", lastTime: "39 × 12 @ 7.5", target: "37.5–42.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 144, setLabel: "2", lastTime: "37 × 12 @ 6.5", target: "37.5–42.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -935,9 +900,9 @@
                 ]
               },
               {
-                slot: 2, slotRow: 150, name: "Leg Extension – Tempo (3 s down)", swapped: false, swapValue: "Swap exercise",
+                slot: 2, slotRow: 150, name: "Leg Extension – Tempo (3 s down)", swapped: false,
                 swapOptions: ["Terminal Knee Extension (band)", "Reverse Nordic", "Single-Leg Leg Extension", "Assisted Sissy Squat", "Spanish Squat (band)"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 153, setLabel: "1", lastTime: "52 × 12 @ 9", target: "50–55 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 154, setLabel: "2", lastTime: "47 × 12 @ 8", target: "50–55 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -945,9 +910,9 @@
                 ]
               },
               {
-                slot: 3, slotRow: 160, name: "Standing Calf Raise", swapped: false, swapValue: "Swap exercise",
+                slot: 3, slotRow: 160, name: "Standing Calf Raise", swapped: false,
                 swapOptions: ["Seated Calf Raise", "Bent-Knee Calf Raise", "Leg Press Calf Raise", "Single-Leg Calf Raise (DB)", "Single-Leg Calf Raise"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 163, setLabel: "1", lastTime: "50 × 12 @ 6", target: "52.5–57.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 164, setLabel: "2", lastTime: "52 × 12 @ 6.5", target: "52.5–57.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -958,12 +923,12 @@
             checkin: { dateRow: 180, date: "", note: "", painScore: "", painWhere: "", worseExercise: "" }
           },
           {
-            dayIndex: 3, dayRow: 185, name: "Day 4", summary: "0/12 sets",
+            dayIndex: 3, dayRow: 185, name: "Day 4",
             exercises: [
               {
-                slot: 0, slotRow: 186, name: "Straight-Arm Pulldown", swapped: false, swapValue: "Swap exercise",
+                slot: 0, slotRow: 186, name: "Straight-Arm Pulldown", swapped: false,
                 swapOptions: ["Assisted Pull-Up Machine", "Band-Assisted Pull-Up", "Lat Pulldown", "Chin-Up", "Chest-Supported DB Row"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 189, setLabel: "1", lastTime: "21.5 × 12 @ 6.5", target: "20–25 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 190, setLabel: "2", lastTime: "21.5 × 12 @ 6.5", target: "20–25 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -971,9 +936,9 @@
                 ]
               },
               {
-                slot: 1, slotRow: 196, name: "Rear Delt Fly", swapped: false, swapValue: "Swap exercise",
+                slot: 1, slotRow: 196, name: "Rear Delt Fly", swapped: false,
                 swapOptions: ["Chest-Supported Rear Delt Fly", "Band Pull-Apart", "Face Pull", "Reverse Pec Deck"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 199, setLabel: "1", lastTime: "21.5 × 12 @ 6", target: "22.5–27.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 200, setLabel: "2", lastTime: "24 × 12 @ 6.5", target: "22.5–27.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -981,9 +946,9 @@
                 ]
               },
               {
-                slot: 2, slotRow: 206, name: "SuperFly", swapped: false, swapValue: "Swap exercise",
+                slot: 2, slotRow: 206, name: "SuperFly", swapped: false,
                 swapOptions: [],
-                note: "Bring inside of elbows together.", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "Bring inside of elbows together.", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 209, setLabel: "1", lastTime: "7.5 × 12 @ 6.5", target: "5–10 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 210, setLabel: "2", lastTime: "7.5 × 12 @ 6.5", target: "5–10 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -991,9 +956,9 @@
                 ]
               },
               {
-                slot: 3, slotRow: 216, name: "Machine Preacher Curl", swapped: false, swapValue: "Swap exercise",
+                slot: 3, slotRow: 216, name: "Machine Preacher Curl", swapped: false,
                 swapOptions: ["Cable Curl", "DB Curl", "EZ Bar Curl", "Hammer Curl", "Bayesian Cable Curl"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 219, setLabel: "1", lastTime: "27.5 × 12 @ 7", target: "27.5–32.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
                   { row: 220, setLabel: "2", lastTime: "27.5 × 12 @ 8", target: "27.5–32.5 kg", reps: "11", aim: "7", kg: "", rpe: "" },
@@ -1007,17 +972,16 @@
       },
       1: {
         week: 1,
-        title: "Week 1 of 10 · 7 Dec · Building",
-        safetyNote: "Completed week (read or edit any set).",
+        title: "Week 1 · 7 Dec",
         days: [
           {
-            dayIndex: 0, dayRow: 17, name: "Day 1", summary: "12/12 sets · 4,386 kg",
+            dayIndex: 0, dayRow: 17, name: "Day 1",
             exercises: [
               {
-                slot: 0, slotRow: 18, name: "Back Squat – Tempo (3:1:0)", swapped: false, swapValue: "Swap exercise",
+                slot: 0, slotRow: 18, name: "Back Squat – Tempo (3:1:0)", swapped: false,
                 swapOptions: ["Front Squat", "Hack Squat", "Goblet Squat", "Safety Bar Squat", "Single-Leg Box Squat"],
-                note: "Tempo 3:1:0: 3 s down · 1 s pause · up with intent\nWarm-up: bar × 8 · 32.5 × 5",
-                repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "Tempo 3:1:0 · Warm-up: bar × 8, 32.5 × 5",
+                repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 21, setLabel: "1", lastTime: "–", target: "52.5 kg", reps: "6", aim: "6", kg: "52.5", rpe: "6" },
                   { row: 22, setLabel: "2", lastTime: "–", target: "45 kg", reps: "6", aim: "5.5", kg: "45", rpe: "5.5" },
@@ -1025,9 +989,9 @@
                 ]
               },
               {
-                slot: 1, slotRow: 28, name: "Seated Cable Row", swapped: false, swapValue: "Swap exercise",
+                slot: 1, slotRow: 28, name: "Seated Cable Row", swapped: false,
                 swapOptions: ["Machine Row", "Chest-Supported DB Row", "TRX Row – High Angle", "Chest-Supported T-Bar Row", "Lat Pulldown"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 31, setLabel: "1", lastTime: "–", target: "40–45 kg", reps: "12", aim: "6.5", kg: "50", rpe: "6" },
                   { row: 32, setLabel: "2", lastTime: "–", target: "40–45 kg", reps: "12", aim: "6.5", kg: "52", rpe: "6.5" },
@@ -1035,9 +999,9 @@
                 ]
               },
               {
-                slot: 2, slotRow: 38, name: "Machine Chest Press", swapped: false, swapValue: "Swap exercise",
+                slot: 2, slotRow: 38, name: "Machine Chest Press", swapped: false,
                 swapOptions: ["Push-Up", "DB Bench Press", "Seated Cable Chest Press", "Smith Machine Bench Press", "Incline Bench Press"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: false,
+                note: "", repsLabel: "Reps", isBodyweight: false,
                 sets: [
                   { row: 41, setLabel: "1", lastTime: "–", target: "45–50 kg", reps: "12", aim: "6.5", kg: "49.5", rpe: "6.5" },
                   { row: 42, setLabel: "2", lastTime: "–", target: "45–50 kg", reps: "12", aim: "6.5", kg: "49.5", rpe: "6.5" },
@@ -1045,24 +1009,24 @@
                 ]
               },
               {
-                slot: 3, slotRow: 48, name: "Body Saw", swapped: true, swapValue: "Body Saw",
+                slot: 3, slotRow: 48, name: "Body Saw", swapped: true,
                 swapOptions: ["Body Saw", "Stir the Pot", "Band-Resisted Dead Bug", "Ab Wheel Standing", "Pallof Press"],
-                note: "", repsLabel: "Reps", loadLabel: "Your kg", isBodyweight: true,
+                note: "", repsLabel: "Reps", isBodyweight: true,
                 sets: [
-                  { row: 51, setLabel: "1", lastTime: "–", target: "Body weight", reps: "8", aim: "6.5", kg: "", rpe: "6.5" },
-                  { row: 52, setLabel: "2", lastTime: "–", target: "Body weight", reps: "8", aim: "6.5", kg: "", rpe: "6.5" },
-                  { row: 53, setLabel: "3", lastTime: "–", target: "Body weight", reps: "8", aim: "6.5", kg: "", rpe: "6.5" }
+                  { row: 51, setLabel: "1", lastTime: "–", target: "Bodyweight", reps: "8", aim: "6.5", kg: "", rpe: "6.5" },
+                  { row: 52, setLabel: "2", lastTime: "–", target: "Bodyweight", reps: "8", aim: "6.5", kg: "", rpe: "6.5" },
+                  { row: 53, setLabel: "3", lastTime: "–", target: "Bodyweight", reps: "8", aim: "6.5", kg: "", rpe: "6.5" }
                 ]
               }
             ],
-            checkin: { dateRow: 68, date: "Mon 7 Dec", note: "Miss you", painScore: "2", painWhere: "Fingers", worseExercise: "Seated Cable Row" }
+            checkin: { dateRow: 68, date: "Mon 7 Dec", note: "", painScore: "2", painWhere: "Fingers", worseExercise: "Seated Cable Row" }
           }
         ]
       }
     };
 
     /* ====================================================================== */
-    /*  URL PARAM OVERRIDES (?sheet=...&clientId=...) & STATE                 */
+    /*  STATE & URL PARAMS                                                    */
     /* ====================================================================== */
 
     function extractSheetId(input) {
@@ -1080,24 +1044,19 @@
     const isEmbeddedGAS = typeof google !== "undefined" && google.script && google.script.run;
 
     const state = {
-      // Mode 1: Direct Google Sheets API via Sign in with Google (recommended!)
       googleClientId: localStorage.getItem("wibo_google_client_id") || DEFAULT_GOOGLE_CLIENT_ID,
       sheetId: localStorage.getItem("wibo_sheet_id") || DEFAULT_SHEET_ID,
       accessToken: sessionStorage.getItem("wibo_access_token") || "",
       tokenExpiry: Number(sessionStorage.getItem("wibo_token_expiry") || "0"),
-
-      // Mode 2: Optional Apps Script URL
       apiUrl: localStorage.getItem("wibo_api_url") || DEFAULT_API_URL,
       apiKey: localStorage.getItem("wibo_api_key") || DEFAULT_API_KEY,
-
       restDefaultSec: Number(localStorage.getItem("wibo_rest_sec")) || 90,
-      view: "workout",
       home: JSON.parse(JSON.stringify(DEMO_HOME)),
       weekNum: 2,
       weekData: null,
       dayIndex: 0,
-      sessionStartTs: Date.now(),
       restRemaining: 0,
+      restTotal: 90,
       restInterval: null,
       pendingQueue: JSON.parse(localStorage.getItem("wibo_queue") || "[]")
     };
@@ -1120,7 +1079,7 @@
     }
 
     /* ====================================================================== */
-    /*  GOOGLE IDENTITY SERVICES (Sign in with Google)                        */
+    /*  GOOGLE IDENTITY SERVICES                                              */
     /* ====================================================================== */
 
     let tokenClient = null;
@@ -1129,11 +1088,11 @@
     function requestGoogleSignIn(promptMode = "") {
       return new Promise((resolve, reject) => {
         if (!state.googleClientId) {
-          reject(new Error("Missing Google OAuth Client ID"));
+          reject(new Error("Add a Google Client ID in Settings"));
           return;
         }
         if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) {
-          reject(new Error("Google Sign-In script still loading — tap again in a second"));
+          reject(new Error("Google Sign-In is still loading — try again"));
           return;
         }
         pendingAuthResolvers.push({ resolve, reject });
@@ -1151,7 +1110,7 @@
               state.tokenExpiry = Date.now() + (Number(resp.expires_in || 3500) * 1000);
               sessionStorage.setItem("wibo_access_token", state.accessToken);
               sessionStorage.setItem("wibo_token_expiry", String(state.tokenExpiry));
-              updateModeBadge();
+              updateNotice();
               waiters.forEach(w => w.resolve(state.accessToken));
             },
             error_callback: (err) => {
@@ -1173,16 +1132,16 @@
       state.tokenExpiry = 0;
       sessionStorage.removeItem("wibo_access_token");
       sessionStorage.removeItem("wibo_token_expiry");
-      updateModeBadge();
+      updateNotice();
     }
 
     /* ====================================================================== */
-    /*  DIRECT GOOGLE SHEETS API v4 ADAPTER                                   */
+    /*  GOOGLE SHEETS API v4                                                  */
     /* ====================================================================== */
 
     async function sheetsFetch(path, options = {}) {
       if (!hasValidGoogleToken()) {
-        updateModeBadge();
+        updateNotice();
         const err = new Error("SESSION_EXPIRED");
         err.code = 401;
         throw err;
@@ -1200,15 +1159,13 @@
         state.tokenExpiry = 0;
         sessionStorage.removeItem("wibo_access_token");
         sessionStorage.removeItem("wibo_token_expiry");
-        updateModeBadge();
+        updateNotice();
         const err = new Error("SESSION_EXPIRED");
         err.code = 401;
         throw err;
       }
       const json = await res.json();
-      if (!res.ok) {
-        throw new Error((json.error && json.error.message) || ("Google Sheets error " + res.status));
-      }
+      if (!res.ok) throw new Error((json.error && json.error.message) || ("Error " + res.status));
       return json;
     }
 
@@ -1222,26 +1179,19 @@
       const json = await sheetsFetch("/values:batchGet?" + q.toString());
       const disp = (json.valueRanges && json.valueRanges[0] && json.valueRanges[0].values) || [];
 
-      const brand = cell(disp, 0, 1) || "WIBOPERFORMANCE";
-      const greeting = cell(disp, 2, 1);
       const activeWeek = Number(cell(disp, 0, 9)) || 1;
-      const statusBanner = cell(disp, 4, 1);
-      const sessionsSummary = cell(disp, 5, 4);
-
       const weeks = [];
       for (let r = 6; r <= 19; r++) {
         const label = cell(disp, r, 1).trim();
         const dots = cell(disp, r, 5).trim();
         const weekNum = Number(cell(disp, r, 8)) || (r - 5);
         if (!label) continue;
-        const isCurrent = label.indexOf("▶") !== -1;
         weeks.push({
           week: weekNum,
           label: label.replace(/^▶\s*/, ""),
-          dots,
           doneCount: (dots.match(/●/g) || []).length,
           totalCount: (dots.match(/[●○]/g) || []).length,
-          isCurrent
+          isCurrent: label.indexOf("▶") !== -1
         });
       }
 
@@ -1252,12 +1202,12 @@
         if (ex) highlights.push({ exercise: ex, value: val });
       }
 
-      return { brand, greeting, activeWeek, statusBanner, sessionsSummary, weeks, highlights };
+      return { activeWeek, weeks, highlights };
     }
 
     async function sheetsGetWeek(weekNum) {
       const sheetName = `'Week ${weekNum}'`;
-      const lastRow = DAY_START_ROW + MAX_DAYS * DAY_STRIDE; // 297
+      const lastRow = DAY_START_ROW + MAX_DAYS * DAY_STRIDE;
 
       const qDisp = new URLSearchParams({ valueRenderOption: "FORMATTED_VALUE" });
       qDisp.append("ranges", `${sheetName}!A1:H${lastRow}`);
@@ -1276,17 +1226,14 @@
       const repsFormulas = (formJson.valueRanges && formJson.valueRanges[0] && formJson.valueRanges[0].values) || [];
 
       const weekTitle = cell(disp, 14, 1).trim() || `Week ${weekNum}`;
-      const safetyNote = cell(disp, 15, 1).trim();
-
       const days = [];
+
       for (let d = 0; d < MAX_DAYS; d++) {
         const dayRow = DAY_START_ROW + d * DAY_STRIDE;
         const dayName = cell(disp, dayRow - 1, 1).trim();
         if (!dayName) continue;
 
-        const daySummary = cell(disp, dayRow - 1, 3).trim();
         const exercises = [];
-
         for (let s = 0; s < SLOTS_PER_DAY; s++) {
           const slotRow = dayRow + 1 + s * SLOT_STRIDE;
           const exName = cell(disp, slotRow - 1, 1).trim();
@@ -1295,7 +1242,6 @@
           const swapVal = cell(disp, slotRow - 1, 5).trim();
           const note = cell(disp, slotRow, 1).trim();
           const repsLabel = (cell(disp, slotRow + 1, 4).trim() || "Reps").replace(/\n/g, " ");
-          const loadLabel = cell(disp, slotRow + 1, 6).trim() || "Your kg";
 
           const listRow = swapLists[d * SLOTS_PER_DAY + s] || [];
           const swapOptions = listRow
@@ -1312,8 +1258,7 @@
             const lastTime = (cell(disp, setRow - 1, 2).trim() || "–").replace(/\n/g, " ");
             const target = cell(disp, setRow - 1, 3).trim().replace(/\n/g, " ");
             const repsDisp = cell(disp, setRow - 1, 4).trim();
-            const repRawFormula = cell(repsFormulas, setRow - 1, 0);
-            const repsHasFormula = repRawFormula.startsWith("=");
+            const repsHasFormula = cell(repsFormulas, setRow - 1, 0).startsWith("=");
             const aim = cell(disp, setRow - 1, 5).trim();
             const kgDisp = cell(disp, setRow - 1, 6).trim();
             const rpeDisp = cell(disp, setRow - 1, 7).trim();
@@ -1336,54 +1281,43 @@
             slotRow,
             name: exName,
             swapped: swapVal !== "" && swapVal !== "Swap exercise",
-            swapValue: swapVal || "Swap exercise",
             swapOptions,
             note,
             repsLabel,
-            loadLabel,
             isBodyweight: sets.length > 0 && /body\s*weight/i.test(sets[0].target),
             sets
           });
         }
 
         const dateRow = dayRow + 51;
-        const noteRow = dayRow + 52;
-        const painRow = dayRow + 53;
-        const worseRow = dayRow + 54;
-
         days.push({
           dayIndex: d,
           dayRow,
           name: dayName,
-          summary: daySummary,
           exercises,
           checkin: {
             dateRow,
             date: cell(disp, dateRow - 1, 4).trim(),
-            note: cell(disp, noteRow - 1, 4).trim(),
-            painScore: cell(disp, painRow - 1, 4).trim(),
-            painWhere: cell(disp, painRow - 1, 5).trim(),
-            worseExercise: cell(disp, worseRow - 1, 4).trim()
+            note: cell(disp, dayRow + 51, 4).trim(),
+            painScore: cell(disp, dayRow + 52, 4).trim(),
+            painWhere: cell(disp, dayRow + 52, 5).trim(),
+            worseExercise: cell(disp, dayRow + 53, 4).trim()
           }
         });
       }
 
-      return { week: weekNum, title: weekTitle, safetyNote, days };
+      return { week: weekNum, title: weekTitle, days };
     }
 
     function isoTodayLocal() {
       const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
     async function sheetsSaveSet(payload) {
       const sheetName = `'Week ${Number(payload.week)}'`;
       const row = Number(payload.row);
       const updates = [];
-
       if (payload.kg !== undefined) {
         const kgVal = payload.kg === "" || payload.kg === null ? "" : Number(payload.kg);
         updates.push({ range: `${sheetName}!G${row}`, values: [[isNaN(kgVal) ? "" : kgVal]] });
@@ -1401,7 +1335,6 @@
       if (payload.stampDate && payload.dateRow) {
         updates.push({ range: `${sheetName}!E${payload.dateRow}`, values: [[isoTodayLocal()]] });
       }
-
       await sheetsFetch("/values:batchUpdate", {
         method: "POST",
         body: JSON.stringify({ valueInputOption: "USER_ENTERED", data: updates })
@@ -1411,16 +1344,14 @@
 
     async function sheetsSwapExercise(payload) {
       const sheetName = `'Week ${Number(payload.week)}'`;
-      const slotRow = Number(payload.slotRow);
       const val = payload.exercise && payload.exercise !== "Swap exercise"
         ? String(payload.exercise)
         : "Swap exercise";
-      const range = encodeURIComponent(`${sheetName}!F${slotRow}`);
+      const range = encodeURIComponent(`${sheetName}!F${Number(payload.slotRow)}`);
       await sheetsFetch(`/values/${range}?valueInputOption=USER_ENTERED`, {
         method: "PUT",
         body: JSON.stringify({ values: [[val]] })
       });
-      // Read back immediately so Calc/Library target loads & cues update in the UI
       return await sheetsGetWeek(Number(payload.week));
     }
 
@@ -1428,24 +1359,14 @@
       const sheetName = `'Week ${Number(payload.week)}'`;
       const dayRow = DAY_START_ROW + Number(payload.dayIndex) * DAY_STRIDE;
       const updates = [];
-
-      if (payload.date !== undefined) {
-        updates.push({ range: `${sheetName}!E${dayRow + 51}`, values: [[payload.date]] });
-      }
-      if (payload.note !== undefined) {
-        updates.push({ range: `${sheetName}!E${dayRow + 52}`, values: [[payload.note]] });
-      }
+      if (payload.date !== undefined) updates.push({ range: `${sheetName}!E${dayRow + 51}`, values: [[payload.date]] });
+      if (payload.note !== undefined) updates.push({ range: `${sheetName}!E${dayRow + 52}`, values: [[payload.note]] });
       if (payload.painScore !== undefined) {
         const p = payload.painScore === "" ? "" : Number(payload.painScore);
         updates.push({ range: `${sheetName}!E${dayRow + 53}`, values: [[isNaN(p) ? "" : p]] });
       }
-      if (payload.painWhere !== undefined) {
-        updates.push({ range: `${sheetName}!F${dayRow + 53}`, values: [[payload.painWhere]] });
-      }
-      if (payload.worseExercise !== undefined) {
-        updates.push({ range: `${sheetName}!E${dayRow + 54}`, values: [[payload.worseExercise]] });
-      }
-
+      if (payload.painWhere !== undefined) updates.push({ range: `${sheetName}!F${dayRow + 53}`, values: [[payload.painWhere]] });
+      if (payload.worseExercise !== undefined) updates.push({ range: `${sheetName}!E${dayRow + 54}`, values: [[payload.worseExercise]] });
       await sheetsFetch("/values:batchUpdate", {
         method: "POST",
         body: JSON.stringify({ valueInputOption: "USER_ENTERED", data: updates })
@@ -1454,24 +1375,22 @@
     }
 
     /* ====================================================================== */
-    /*  UNIFIED API ADAPTER (Google OAuth / Apps Script / Demo)               */
+    /*  UNIFIED BACKEND ADAPTER                                               */
     /* ====================================================================== */
 
     async function apiGet(action, params = {}) {
       const mode = backendMode();
       if (mode === "google-oauth") {
         if (!hasValidGoogleToken()) {
-          if (action === "home") return JSON.parse(JSON.stringify(DEMO_HOME));
-          if (action === "week") return JSON.parse(JSON.stringify(DEMO_WEEKS[params.n] || DEMO_WEEKS[2]));
+          return JSON.parse(JSON.stringify(action === "home" ? DEMO_HOME : (DEMO_WEEKS[params.n] || DEMO_WEEKS[2])));
         }
-        if (action === "home") return await sheetsGetHome();
-        if (action === "week") return await sheetsGetWeek(params.n);
+        return action === "home" ? await sheetsGetHome() : await sheetsGetWeek(params.n);
       }
       if (mode === "gas-embedded") {
         return new Promise((resolve, reject) => {
-          const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
-          if (action === "home") runner.getHomeData();
-          else if (action === "week") runner.getWeekData(params.n);
+          const r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+          if (action === "home") r.getHomeData();
+          else r.getWeekData(params.n);
         });
       }
       if (mode === "gas-url") {
@@ -1479,12 +1398,10 @@
         if (state.apiKey) q.set("key", state.apiKey);
         const res = await fetch(state.apiUrl + "?" + q.toString());
         const json = await res.json();
-        if (!json.ok) throw new Error(json.error || "API error");
+        if (!json.ok) throw new Error(json.error || "Load failed");
         return json.data;
       }
-      // Demo fallback
-      if (action === "home") return JSON.parse(JSON.stringify(DEMO_HOME));
-      if (action === "week") return JSON.parse(JSON.stringify(DEMO_WEEKS[params.n] || DEMO_WEEKS[2]));
+      return JSON.parse(JSON.stringify(action === "home" ? DEMO_HOME : (DEMO_WEEKS[params.n] || DEMO_WEEKS[2])));
     }
 
     async function apiPost(action, payload) {
@@ -1496,8 +1413,7 @@
       }
       if (mode === "gas-embedded") {
         return new Promise((resolve, reject) => {
-          const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
-          runner[action](payload);
+          google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[action](payload);
         });
       }
       if (mode === "gas-url") {
@@ -1516,24 +1432,17 @@
     }
 
     async function syncOrQueue(action, payload) {
-      if (backendMode() === "demo") {
-        setSyncStatus("ok", "Demo mode");
-        return { ok: true, demo: true };
-      }
-      setSyncStatus("saving", "Saving…");
+      if (backendMode() === "demo") return { ok: true, demo: true };
       try {
-        const res = await apiPost(action, payload);
-        setSyncStatus("ok", "Synced");
-        return res;
+        return await apiPost(action, payload);
       } catch (err) {
         state.pendingQueue.push({ action, payload, ts: Date.now() });
         localStorage.setItem("wibo_queue", JSON.stringify(state.pendingQueue));
+        updateNotice();
         if (err.code === 401 || err.message === "SESSION_EXPIRED") {
-          setSyncStatus("offline", "Sign in to sync (" + state.pendingQueue.length + ")");
-          showToast("Google session expired — tap Sign in to sync");
+          showToast("Sign in to save changes");
         } else {
-          setSyncStatus("offline", "Queued (" + state.pendingQueue.length + ")");
-          showToast("Offline — queued to sync");
+          showToast("Saved offline — will sync when online");
         }
         return null;
       }
@@ -1541,7 +1450,6 @@
 
     async function flushQueue() {
       if (!state.pendingQueue.length || !isLive()) return;
-      setSyncStatus("saving", "Syncing " + state.pendingQueue.length + "…");
       const remaining = [];
       for (const item of state.pendingQueue) {
         try { await apiPost(item.action, item.payload); }
@@ -1549,53 +1457,44 @@
       }
       state.pendingQueue = remaining;
       localStorage.setItem("wibo_queue", JSON.stringify(remaining));
-      setSyncStatus(remaining.length ? "offline" : "ok", remaining.length ? "Queued (" + remaining.length + ")" : "Synced");
-      if (!remaining.length) showToast("Queued changes synced to Sheet ✓");
+      updateNotice();
+      if (!remaining.length) showToast("Synced");
     }
     window.addEventListener("online", flushQueue);
 
     /* ====================================================================== */
-    /*  HELPERS                                                               */
+    /*  HELPERS & REST TIMER                                                  */
     /* ====================================================================== */
 
-    function rpeStatusClass(rpe, aim) {
+    function rpeClass(rpe, aim) {
       if (!rpe) return "";
       if (rpe === "N/A") return "na";
-      const r = parseFloat(rpe);
-      const a = parseFloat(aim);
+      const r = parseFloat(rpe), a = parseFloat(aim);
       if (isNaN(r) || isNaN(a)) return "green";
-      const diff = Math.abs(r - a);
-      if (diff <= 0.5) return "green";
-      if (diff <= 1.5) return "amber";
+      const d = Math.abs(r - a);
+      if (d <= 0.5) return "green";
+      if (d <= 1.5) return "amber";
       return "red";
     }
 
-    function parseTargetKg(targetStr) {
-      if (!targetStr || /body/i.test(targetStr)) return "";
-      const m = targetStr.match(/(\d+(?:\.\d+)?)/);
+    function parseTargetKg(str) {
+      if (!str || /body/i.test(str)) return "";
+      const m = str.match(/(\d+(?:\.\d+)?)/);
       return m ? m[1] : "";
     }
 
-    function computeDayStats(day) {
-      let totalSets = 0, doneSets = 0, volume = 0;
+    function computeStats(day) {
+      let total = 0, done = 0, vol = 0;
       for (const ex of day.exercises) {
         for (const s of ex.sets) {
-          totalSets++;
+          total++;
           if (s.rpe) {
-            doneSets++;
-            const kg = parseFloat(s.kg) || 0;
-            const reps = parseFloat(s.reps) || 0;
-            if (s.rpe !== "N/A") volume += kg * reps;
+            done++;
+            if (s.rpe !== "N/A") vol += (parseFloat(s.kg) || 0) * (parseFloat(s.reps) || 0);
           }
         }
       }
-      return { totalSets, doneSets, volume: Math.round(volume) };
-    }
-
-    function setSyncStatus(mode, text) {
-      const dot = document.getElementById("syncDot");
-      dot.className = "sync-dot" + (mode === "saving" ? " saving" : mode === "offline" ? " offline" : "");
-      document.getElementById("syncText").textContent = text;
+      return { total, done, vol: Math.round(vol) };
     }
 
     let toastTimer = null;
@@ -1604,7 +1503,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
     function playChime() {
@@ -1614,207 +1513,195 @@
         const gain = ctx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(880, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.14);
-        gain.gain.setValueAtTime(0.18, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.16, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        osc.stop(ctx.currentTime + 0.35);
+        osc.stop(ctx.currentTime + 0.3);
       } catch (_) {}
-      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+      if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
     }
 
-    /* ====================================================================== */
-    /*  TIMERS                                                                */
-    /* ====================================================================== */
-
-    setInterval(() => {
-      const sec = Math.floor((Date.now() - state.sessionStartTs) / 1000);
-      const m = Math.floor(sec / 60);
-      const s = String(sec % 60).padStart(2, "0");
-      document.getElementById("statDuration").textContent = `${m}:${s}`;
-    }, 1000);
-
-    function startRestTimer(seconds = state.restDefaultSec) {
+    function startRest(sec = state.restDefaultSec) {
       clearInterval(state.restInterval);
-      state.restRemaining = seconds;
-      updateRestDisplay();
+      state.restTotal = sec;
+      state.restRemaining = sec;
+      renderRest();
       document.getElementById("restBar").classList.add("visible");
+      document.getElementById("btnRest").classList.add("active");
       state.restInterval = setInterval(() => {
         state.restRemaining--;
         if (state.restRemaining <= 0) {
-          clearInterval(state.restInterval);
-          document.getElementById("restBar").classList.remove("visible");
+          stopRest();
           playChime();
-          showToast("Rest done — next set!");
+          showToast("Rest complete");
           return;
         }
-        updateRestDisplay();
+        renderRest();
       }, 1000);
     }
 
-    function updateRestDisplay() {
+    function stopRest() {
+      clearInterval(state.restInterval);
+      state.restRemaining = 0;
+      document.getElementById("restBar").classList.remove("visible");
+      document.getElementById("btnRest").classList.remove("active");
+    }
+
+    function renderRest() {
       const m = Math.floor(state.restRemaining / 60);
       const s = String(state.restRemaining % 60).padStart(2, "0");
       document.getElementById("restDisplay").textContent = `${m}:${s}`;
+      const pct = state.restTotal > 0 ? Math.max(0, (state.restRemaining / state.restTotal) * 100) : 0;
+      document.getElementById("restProgress").style.width = pct + "%";
     }
 
     document.getElementById("restMinus").onclick = () => {
       state.restRemaining = Math.max(5, state.restRemaining - 15);
-      updateRestDisplay();
+      renderRest();
     };
     document.getElementById("restPlus").onclick = () => {
       state.restRemaining += 15;
-      updateRestDisplay();
+      state.restTotal = Math.max(state.restTotal, state.restRemaining);
+      renderRest();
     };
-    document.getElementById("restSkip").onclick = () => {
-      clearInterval(state.restInterval);
-      document.getElementById("restBar").classList.remove("visible");
+    document.getElementById("restSkip").onclick = stopRest;
+    document.getElementById("btnRest").onclick = () => {
+      if (state.restRemaining > 0) stopRest();
+      else startRest(state.restDefaultSec);
     };
-    document.getElementById("btnRestQuick").onclick = () => startRestTimer(state.restDefaultSec);
+
+    /* ====================================================================== */
+    /*  NOTICE BAR (only visible when action is required)                     */
+    /* ====================================================================== */
+
+    function updateNotice() {
+      const bar = document.getElementById("noticeBar");
+      const text = document.getElementById("noticeText");
+      const btn = document.getElementById("noticeAction");
+      const mode = backendMode();
+
+      if (mode === "google-oauth" && !hasValidGoogleToken()) {
+        text.textContent = state.pendingQueue.length
+          ? `${state.pendingQueue.length} unsaved change(s)`
+          : "Sign in to sync your sheet";
+        btn.textContent = "Sign in";
+        btn.onclick = async () => {
+          try {
+            await requestGoogleSignIn("");
+            await flushQueue();
+            await boot();
+          } catch (err) {
+            showToast(err.message);
+          }
+        };
+        bar.classList.add("visible");
+      } else if (state.pendingQueue.length > 0) {
+        text.textContent = `${state.pendingQueue.length} change(s) waiting to sync`;
+        btn.textContent = "Retry";
+        btn.onclick = flushQueue;
+        bar.classList.add("visible");
+      } else if (mode === "demo") {
+        text.textContent = "Sample workout";
+        btn.textContent = "Connect sheet";
+        btn.onclick = openSettingsSheet;
+        bar.classList.add("visible");
+      } else {
+        bar.classList.remove("visible");
+      }
+    }
 
     /* ====================================================================== */
     /*  RENDERING                                                             */
     /* ====================================================================== */
 
-    function updateModeBadge() {
-      const badge = document.getElementById("modeBadge");
-      const banner = document.getElementById("authBanner");
-      const mode = backendMode();
-
-      if (mode === "google-oauth") {
-        if (hasValidGoogleToken()) {
-          badge.textContent = "Google Live";
-          badge.className = "badge-demo badge-live";
-          banner.classList.remove("visible");
-        } else {
-          badge.textContent = "Sign In";
-          badge.className = "badge-demo";
-          banner.classList.add("visible");
-          document.getElementById("authBannerTitle").textContent = state.pendingQueue.length
-            ? `Sign in to sync ${state.pendingQueue.length} saved set(s)`
-            : "Sign in to load your live Sheet";
-        }
-      } else if (mode === "gas-url" || mode === "gas-embedded") {
-        badge.textContent = "Live Sheet";
-        badge.className = "badge-demo badge-live";
-        banner.classList.remove("visible");
-      } else {
-        badge.textContent = "Demo";
-        badge.className = "badge-demo";
-        banner.classList.remove("visible");
-      }
-      document.getElementById("restQuickLabel").textContent = state.restDefaultSec + "s";
-    }
-
-    document.getElementById("btnBannerSignIn").onclick = async () => {
-      try {
-        await requestGoogleSignIn("");
-        showToast("Signed in with Google ✓");
-        await flushQueue();
-        await boot();
-      } catch (err) {
-        showToast(err.message || "Sign-in failed");
-      }
-    };
-
-    function renderWeekSelect() {
-      const sel = document.getElementById("weekSelect");
-      sel.innerHTML = state.home.weeks.map(w =>
-        `<option value="${w.week}" ${w.week === state.weekNum ? "selected" : ""}>${w.label} (${w.doneCount}/${w.totalCount})</option>`
-      ).join("");
-    }
-
     function renderDayTabs() {
-      const tabs = document.getElementById("dayTabs");
+      const el = document.getElementById("dayTabs");
       if (!state.weekData) return;
-      tabs.innerHTML = state.weekData.days.map((d, idx) => {
-        const st = computeDayStats(d);
-        const dotCls = st.doneSets === st.totalSets && st.totalSets > 0
-          ? "done"
-          : (st.doneSets > 0 ? "partial" : "");
+      el.innerHTML = state.weekData.days.map((d, i) => {
+        const st = computeStats(d);
+        const done = st.total > 0 && st.done === st.total;
         return `
-          <button class="day-tab ${idx === state.dayIndex ? "active" : ""}" data-day="${idx}">
-            <span class="day-dot ${dotCls}"></span>
-            <span>${d.name}</span>
+          <button class="day-tab ${i === state.dayIndex ? "active" : ""}" data-day="${i}">
+            <span>${escapeHtml(d.name)}</span>
+            ${done ? `<span class="day-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>` : ""}
           </button>
         `;
       }).join("");
-      tabs.querySelectorAll(".day-tab").forEach(btn => {
-        btn.onclick = () => {
-          state.dayIndex = Number(btn.dataset.day);
+      el.querySelectorAll(".day-tab").forEach(b => {
+        b.onclick = () => {
+          state.dayIndex = Number(b.dataset.day);
           renderWorkout();
+          window.scrollTo({ top: 0 });
         };
       });
     }
 
     function renderWorkout() {
-      document.getElementById("viewWorkout").style.display = "block";
-      document.getElementById("viewHome").style.display = "none";
-      document.getElementById("statsStrip").style.display = "grid";
-
-      renderWeekSelect();
+      updateNotice();
       renderDayTabs();
 
-      const day = state.weekData.days[state.dayIndex];
+      const weekObj = state.home.weeks.find(w => w.week === state.weekNum);
+      document.getElementById("weekTitle").textContent = weekObj ? weekObj.label : `Week ${state.weekNum}`;
+
+      const day = state.weekData && state.weekData.days[state.dayIndex];
       if (!day) return;
 
-      const stats = computeDayStats(day);
-      document.getElementById("statVolume").textContent = stats.volume.toLocaleString() + " kg";
-      document.getElementById("statSets").textContent = `${stats.doneSets} / ${stats.totalSets}`;
+      const st = computeStats(day);
+      document.getElementById("headerMeta").textContent = st.vol > 0
+        ? `${st.done}/${st.total} · ${st.vol.toLocaleString()} kg`
+        : `${st.done}/${st.total} sets`;
 
-      const list = document.getElementById("exerciseList");
+      const main = document.getElementById("workoutMain");
       let html = "";
 
       day.exercises.forEach((ex, exIdx) => {
         const canSwap = ex.swapOptions && ex.swapOptions.length > 0;
         html += `
-          <section class="ex-card">
-            <div class="ex-header">
-              <div>
-                <div class="ex-title">${escapeHtml(ex.name)}</div>
-                ${ex.swapped ? `<span class="ex-swapped-tag">Swapped</span>` : ""}
-              </div>
-              ${canSwap ? `<button class="swap-btn" data-swap-ex="${exIdx}">⇄ Swap</button>` : ""}
+          <section class="ex-block">
+            <div class="ex-head">
+              <div class="ex-name">${escapeHtml(ex.name)}</div>
+              ${canSwap ? `<button class="ex-swap" data-swap="${exIdx}">Swap</button>` : ""}
             </div>
             ${ex.note ? `<div class="ex-note">${escapeHtml(ex.note)}</div>` : ""}
-            <div class="set-grid-head">
+            <div class="set-head">
               <div>Set</div>
               <div>Target / Last</div>
-              <div>${ex.isBodyweight ? "BW" : "KG"}</div>
+              <div>${ex.isBodyweight ? "" : "kg"}</div>
               <div>${escapeHtml(ex.repsLabel)}</div>
               <div>RPE</div>
             </div>
         `;
 
         ex.sets.forEach((set, setIdx) => {
-          const status = rpeStatusClass(set.rpe, set.aim);
-          const rowCls = status ? `done-${status}` : "";
-          const btnCls = status ? `logged-${status}` : "";
-          const placeholderKg = parseTargetKg(set.target);
+          const cls = rpeClass(set.rpe, set.aim);
+          const rowCls = cls ? `done-${cls}` : "";
+          const btnCls = cls ? `logged-${cls}` : "";
+          const kgHint = parseTargetKg(set.target);
+
           html += `
-            <div class="set-row ${rowCls}" data-ex="${exIdx}" data-set="${setIdx}">
-              <div class="set-num">${escapeHtml(set.setLabel)}</div>
+            <div class="set-row ${rowCls}">
+              <div class="set-idx">${escapeHtml(set.setLabel)}</div>
               <div class="set-ref">
-                <button class="set-target-btn" data-fill-kg="${placeholderKg}" data-ex="${exIdx}" data-set="${setIdx}" title="Tap to fill target weight">
-                  🎯 ${escapeHtml(set.target || "—")}
+                <button class="set-target" data-fill="${escapeAttr(kgHint)}" data-ex="${exIdx}" data-set="${setIdx}">
+                  ${escapeHtml(set.target || "—")}
                 </button>
                 <div class="set-prev">${escapeHtml(set.lastTime || "–")}</div>
               </div>
               <div>
                 ${ex.isBodyweight
-                  ? `<input class="set-input bw" value="BW" readonly />`
-                  : `<input class="set-input" type="number" inputmode="decimal" step="0.5" placeholder="${placeholderKg}" value="${escapeAttr(set.kg)}" data-field="kg" data-ex="${exIdx}" data-set="${setIdx}" />`
+                  ? `<input class="num-input bw" value="BW" readonly />`
+                  : `<input class="num-input" type="number" inputmode="decimal" step="0.5" placeholder="${escapeAttr(kgHint)}" value="${escapeAttr(set.kg)}" data-field="kg" data-ex="${exIdx}" data-set="${setIdx}" />`
                 }
               </div>
               <div>
-                <input class="set-input" type="number" inputmode="numeric" value="${escapeAttr(set.reps)}" data-field="reps" data-orig="${escapeAttr(set.reps)}" data-ex="${exIdx}" data-set="${setIdx}" />
+                <input class="num-input" type="number" inputmode="numeric" value="${escapeAttr(set.reps)}" data-field="reps" data-ex="${exIdx}" data-set="${setIdx}" />
               </div>
               <div>
-                <button class="rpe-btn ${btnCls}" data-pick-rpe="1" data-ex="${exIdx}" data-set="${setIdx}">
-                  <span>${set.rpe ? (set.rpe === "N/A" ? "N/A" : "@" + set.rpe) : "✓"}</span>
-                  <span class="aim-sub">Aim ${escapeHtml(set.aim || "—")}</span>
+                <button class="rpe-cell ${btnCls}" data-rpe-pick="1" data-ex="${exIdx}" data-set="${setIdx}">
+                  ${set.rpe ? escapeHtml(set.rpe) : escapeHtml(set.aim || "–")}
                 </button>
               </div>
             </div>
@@ -1827,30 +1714,30 @@
       const c = day.checkin;
       const exNames = day.exercises.map(e => e.name);
       html += `
-        <section class="checkin-card">
-          <div class="checkin-title">
-            <span>Session Check-in</span>
-            <span style="font-size:12px;color:var(--text-3);font-weight:500;">${escapeHtml(c.date || "Today")}</span>
+        <section class="checkin">
+          <div class="checkin-head">
+            <h2>Session notes</h2>
+            <span class="checkin-date">${escapeHtml(c.date || "")}</span>
           </div>
 
           <div>
-            <label class="field-label">Pain today (0 = none · 10 = worst)</label>
-            <div class="pain-grid" id="painGrid">
+            <label class="field-label">Pain (0–10)</label>
+            <div class="pain-row">
               ${Array.from({ length: 11 }, (_, n) => {
                 const active = String(c.painScore) === String(n);
-                const cls = active ? (n <= 2 ? "active-low" : n <= 5 ? "active-mid" : "active-high") : "";
-                return `<button class="pain-pill ${cls}" data-pain="${n}">${n}</button>`;
+                const pCls = active ? (n <= 2 ? "p-low" : n <= 5 ? "p-mid" : "p-high") : "";
+                return `<button class="pain-num ${pCls}" data-pain="${n}">${n}</button>`;
               }).join("")}
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="two-col">
             <div>
-              <label class="field-label">Where? (if any)</label>
-              <input class="text-input" id="inPainWhere" placeholder="e.g. Fingers, knee" value="${escapeAttr(c.painWhere)}" />
+              <label class="field-label">Where</label>
+              <input class="text-input" id="inPainWhere" placeholder="Optional" value="${escapeAttr(c.painWhere)}" />
             </div>
             <div>
-              <label class="field-label">Worse during?</label>
+              <label class="field-label">Worse during</label>
               <select class="select-input" id="inWorseEx">
                 <option value="">None</option>
                 ${exNames.map(n => `<option value="${escapeAttr(n)}" ${c.worseExercise === n ? "selected" : ""}>${escapeHtml(n)}</option>`).join("")}
@@ -1859,54 +1746,54 @@
           </div>
 
           <div>
-            <label class="field-label">Note for your coach</label>
-            <textarea class="text-input" id="inCoachNote" rows="2" placeholder="How did the session feel?">${escapeHtml(c.note)}</textarea>
+            <label class="field-label">Note for coach</label>
+            <textarea class="text-input" id="inNote" rows="2" placeholder="Optional">${escapeHtml(c.note)}</textarea>
           </div>
 
-          <button class="finish-btn" id="btnFinishDay">Save Check-in & Finish ${escapeHtml(day.name)}</button>
+          <button class="primary-btn" id="btnSaveCheckin">Save session</button>
         </section>
       `;
 
-      list.innerHTML = html;
-      bindWorkoutEvents(day);
+      main.innerHTML = html;
+      bindEvents(day);
     }
 
-    function bindWorkoutEvents(day) {
-      const list = document.getElementById("exerciseList");
+    function bindEvents(day) {
+      const main = document.getElementById("workoutMain");
 
-      list.querySelectorAll("[data-fill-kg]").forEach(btn => {
+      main.querySelectorAll("[data-fill]").forEach(btn => {
         btn.onclick = () => {
-          const val = btn.dataset.fillKg;
-          if (!val) return;
+          if (!btn.dataset.fill) return;
           const ex = day.exercises[Number(btn.dataset.ex)];
           const set = ex.sets[Number(btn.dataset.set)];
-          set.kg = val;
+          set.kg = btn.dataset.fill;
           renderWorkout();
-          if (set.rpe) saveSetToSheet(day, ex, set, false);
+          if (set.rpe) saveSet(day, ex, set, false);
         };
       });
 
-      list.querySelectorAll("input[data-field]").forEach(inp => {
+      main.querySelectorAll("input[data-field]").forEach(inp => {
         inp.onchange = () => {
           const ex = day.exercises[Number(inp.dataset.ex)];
           const set = ex.sets[Number(inp.dataset.set)];
-          const field = inp.dataset.field;
           const val = inp.value.trim();
-          if (field === "kg") {
+          if (inp.dataset.field === "kg") {
             set.kg = val;
-            if (set.rpe) saveSetToSheet(day, ex, set, false);
-          } else if (field === "reps") {
+            if (set.rpe) saveSet(day, ex, set, false);
+          } else {
             const changed = val !== set.reps;
             set.reps = val;
             if (changed) set.repsCustom = true;
-            if (set.rpe) saveSetToSheet(day, ex, set, true);
+            if (set.rpe) saveSet(day, ex, set, true);
           }
-          const stats = computeDayStats(day);
-          document.getElementById("statVolume").textContent = stats.volume.toLocaleString() + " kg";
+          const st = computeStats(day);
+          document.getElementById("headerMeta").textContent = st.vol > 0
+            ? `${st.done}/${st.total} · ${st.vol.toLocaleString()} kg`
+            : `${st.done}/${st.total} sets`;
         };
       });
 
-      list.querySelectorAll("[data-pick-rpe]").forEach(btn => {
+      main.querySelectorAll("[data-rpe-pick]").forEach(btn => {
         btn.onclick = () => {
           const ex = day.exercises[Number(btn.dataset.ex)];
           const set = ex.sets[Number(btn.dataset.set)];
@@ -1914,24 +1801,21 @@
         };
       });
 
-      list.querySelectorAll("[data-swap-ex]").forEach(btn => {
-        btn.onclick = () => {
-          const ex = day.exercises[Number(btn.dataset.swapEx)];
-          openSwapSheet(ex);
-        };
+      main.querySelectorAll("[data-swap]").forEach(btn => {
+        btn.onclick = () => openSwapSheet(day.exercises[Number(btn.dataset.swap)]);
       });
 
-      list.querySelectorAll("[data-pain]").forEach(btn => {
+      main.querySelectorAll("[data-pain]").forEach(btn => {
         btn.onclick = () => {
           day.checkin.painScore = btn.dataset.pain;
           renderWorkout();
         };
       });
 
-      document.getElementById("btnFinishDay").onclick = async () => {
+      document.getElementById("btnSaveCheckin").onclick = async () => {
         day.checkin.painWhere = document.getElementById("inPainWhere").value.trim();
         day.checkin.worseExercise = document.getElementById("inWorseEx").value;
-        day.checkin.note = document.getElementById("inCoachNote").value.trim();
+        day.checkin.note = document.getElementById("inNote").value.trim();
         const dateToWrite = day.checkin.date || isoTodayLocal();
         if (!day.checkin.date) {
           day.checkin.date = new Date().toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
@@ -1945,12 +1829,12 @@
           painWhere: day.checkin.painWhere,
           worseExercise: day.checkin.worseExercise
         });
-        showToast(`${day.name} saved to Sheet ✓`);
+        showToast("Session saved");
         renderWorkout();
       };
     }
 
-    async function saveSetToSheet(day, ex, set, repsChanged) {
+    async function saveSet(day, ex, set, repsChanged) {
       const stampDate = Boolean(set.rpe && !day.checkin.date);
       if (stampDate) {
         day.checkin.date = new Date().toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
@@ -1969,95 +1853,72 @@
     }
 
     /* ====================================================================== */
-    /*  HOME VIEW                                                             */
+    /*  SHEETS (Weeks, RPE, Swap, Settings)                                   */
     /* ====================================================================== */
 
-    function renderHome() {
-      document.getElementById("viewWorkout").style.display = "none";
-      document.getElementById("viewHome").style.display = "block";
-      document.getElementById("statsStrip").style.display = "none";
+    function openSheet(html) {
+      document.getElementById("sheet").innerHTML = `<div class="handle"></div>` + html;
+      document.getElementById("backdrop").classList.add("open");
+    }
+    function closeSheet() {
+      document.getElementById("backdrop").classList.remove("open");
+    }
+    document.getElementById("backdrop").onclick = (e) => {
+      if (e.target.id === "backdrop") closeSheet();
+    };
 
+    function openWeeksSheet() {
       const h = state.home;
-      const el = document.getElementById("homeContent");
-      el.innerHTML = `
-        <div class="home-hero">
-          <h2>${escapeHtml(h.greeting || "Welcome back")}</h2>
-          <p>${escapeHtml(h.statusBanner)} · ${escapeHtml(h.sessionsSummary)}</p>
-        </div>
-
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);margin-top:4px;">Your Weeks</div>
-        <div class="week-list">
+      openSheet(`
+        <h3 class="sheet-title">Program</h3>
+        <div>
           ${h.weeks.map(w => `
-            <button class="week-row-btn ${w.week === state.weekNum ? "current" : ""}" data-open-week="${w.week}">
-              <span>${w.isCurrent ? "▶ " : ""}${escapeHtml(w.label)}</span>
-              <span class="dots-visual">
-                ${Array.from({ length: w.totalCount || 4 }, (_, i) =>
-                  `<span class="dot-big ${i < w.doneCount ? "done" : ""}"></span>`
-                ).join("")}
+            <button class="list-row ${w.week === state.weekNum ? "current" : ""}" data-week="${w.week}">
+              <span>${escapeHtml(w.label)}</span>
+              <span class="dots">
+                ${Array.from({ length: w.totalCount || 4 }, (_, i) => `<span class="dot ${i < w.doneCount ? "on" : ""}"></span>`).join("")}
               </span>
             </button>
           `).join("")}
         </div>
-
         ${h.highlights && h.highlights.length ? `
-          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);margin-top:6px;">Getting Stronger</div>
-          <div class="pr-grid">
-            ${h.highlights.map(pr => `
-              <div class="pr-card">
-                <span style="font-weight:600;font-size:14px;">${escapeHtml(pr.exercise)}</span>
-                <span class="pr-val">${escapeHtml(pr.value)}</span>
-              </div>
-            `).join("")}
+          <div class="pr-section">
+            <h4>Heaviest lifts</h4>
+            ${h.highlights.map(p => `<div class="pr-line"><span>${escapeHtml(p.exercise)}</span><strong>${escapeHtml(p.value)}</strong></div>`).join("")}
           </div>
         ` : ""}
-      `;
-
-      el.querySelectorAll("[data-open-week]").forEach(btn => {
-        btn.onclick = async () => {
-          await loadWeek(Number(btn.dataset.openWeek));
-          state.view = "workout";
+      `);
+      document.querySelectorAll("[data-week]").forEach(b => {
+        b.onclick = async () => {
+          closeSheet();
+          await loadWeek(Number(b.dataset.week));
           renderWorkout();
         };
       });
     }
 
-    /* ====================================================================== */
-    /*  BOTTOM SHEETS (RPE Picker, Swap Exercise, Settings)                   */
-    /* ====================================================================== */
-
-    function openSheet(html) {
-      document.getElementById("sheetBody").innerHTML = `<div class="sheet-handle"></div>` + html;
-      document.getElementById("sheetBackdrop").classList.add("open");
-    }
-    function closeSheet() {
-      document.getElementById("sheetBackdrop").classList.remove("open");
-    }
-    document.getElementById("sheetBackdrop").onclick = (e) => {
-      if (e.target.id === "sheetBackdrop") closeSheet();
-    };
-
     function openRpeSheet(day, ex, set) {
       if (!ex.isBodyweight && !set.kg) {
-        const autoKg = parseTargetKg(set.target);
-        if (autoKg) set.kg = autoKg;
+        const auto = parseTargetKg(set.target);
+        if (auto) set.kg = auto;
       }
 
       openSheet(`
-        <h3 class="sheet-title">How hard was Set ${escapeHtml(set.setLabel)}?</h3>
-        <p class="sheet-sub">${escapeHtml(ex.name)} · ${ex.isBodyweight ? "Bodyweight" : (set.kg || "?") + " kg"} × ${escapeHtml(set.reps)} · Coach Aim: <strong style="color:var(--green)">${escapeHtml(set.aim || "—")}</strong></p>
+        <h3 class="sheet-title">Set ${escapeHtml(set.setLabel)} · ${escapeHtml(ex.name)}</h3>
+        <p class="sheet-sub">${ex.isBodyweight ? "Bodyweight" : (set.kg || "–") + " kg"} × ${escapeHtml(set.reps)} · Aim ${escapeHtml(set.aim || "–")}</p>
         <div class="rpe-grid">
           ${RPE_META.map(item => {
             const isAim = item.v === String(set.aim);
             const isSel = item.v === String(set.rpe);
             return `
-              <button class="rpe-option ${isSel ? "selected" : isAim ? "aim-match" : ""}" data-rpe="${item.v}">
-                <span class="num">${item.v}</span>
-                <span class="hint">${isAim ? "★ Aim" : item.hint}</span>
+              <button class="rpe-opt ${isSel ? "sel" : isAim ? "aim" : ""}" data-rpe="${item.v}">
+                <span class="n">${item.v}</span>
+                <span class="h">${isAim ? "Aim" : item.hint}</span>
               </button>
             `;
           }).join("")}
         </div>
-        ${set.rpe ? `<button class="swap-option revert" id="btnClearSet" style="justify-content:center;">Clear Set</button>` : ""}
+        ${set.rpe ? `<button class="subtle-btn" id="btnClearRpe">Clear set</button>` : ""}
       `);
 
       document.querySelectorAll("[data-rpe]").forEach(btn => {
@@ -2065,33 +1926,33 @@
           set.rpe = btn.dataset.rpe;
           closeSheet();
           renderWorkout();
-          if (set.rpe !== "N/A") startRestTimer(state.restDefaultSec);
-          await saveSetToSheet(day, ex, set, false);
+          if (set.rpe !== "N/A") startRest(state.restDefaultSec);
+          await saveSet(day, ex, set, false);
         };
       });
 
-      const clearBtn = document.getElementById("btnClearSet");
-      if (clearBtn) {
-        clearBtn.onclick = async () => {
+      const clr = document.getElementById("btnClearRpe");
+      if (clr) {
+        clr.onclick = async () => {
           set.rpe = "";
           closeSheet();
           renderWorkout();
-          await saveSetToSheet(day, ex, set, false);
+          await saveSet(day, ex, set, false);
         };
       }
     }
 
     function openSwapSheet(ex) {
       openSheet(`
-        <h3 class="sheet-title">Swap Exercise</h3>
-        <p class="sheet-sub">Ranked closest matches from your coach's library. Target weights recalculate automatically in Google Sheets.</p>
-        ${ex.swapped ? `<button class="swap-option revert" data-swap-to="Swap exercise"><span>↩ Revert to coach's prescribed exercise</span></button>` : ""}
-        ${ex.swapOptions.map((opt, idx) => `
-          <button class="swap-option" data-swap-to="${escapeAttr(opt)}">
-            <span>${escapeHtml(opt)}</span>
-            <span style="font-size:11px;color:var(--text-3);">#${idx + 1}</span>
-          </button>
-        `).join("")}
+        <h3 class="sheet-title">Swap exercise</h3>
+        <div>
+          ${ex.swapped ? `<button class="list-row danger" data-swap-to="Swap exercise"><span>Revert to original</span></button>` : ""}
+          ${ex.swapOptions.map(opt => `
+            <button class="list-row" data-swap-to="${escapeAttr(opt)}">
+              <span>${escapeHtml(opt)}</span>
+            </button>
+          `).join("")}
+        </div>
       `);
 
       document.querySelectorAll("[data-swap-to]").forEach(btn => {
@@ -2101,177 +1962,128 @@
           if (!isLive()) {
             ex.name = targetEx === "Swap exercise" ? "Original Exercise" : targetEx;
             ex.swapped = targetEx !== "Swap exercise";
-            ex.swapValue = targetEx;
             renderWorkout();
-            showToast(backendMode() === "google-oauth" ? "Sign in first to swap live" : "Swapped (Demo mode)");
             return;
           }
-          setSyncStatus("saving", "Swapping…");
           try {
-            const updatedWeek = await apiPost("swapExercise", {
+            showToast("Updating…");
+            state.weekData = await apiPost("swapExercise", {
               week: state.weekNum,
               slotRow: ex.slotRow,
               exercise: targetEx
             });
-            state.weekData = updatedWeek;
-            setSyncStatus("ok", "Synced");
             renderWorkout();
-            showToast("Swapped & targets updated ✓");
+            showToast("Swapped");
           } catch (err) {
-            setSyncStatus("offline", "Swap failed");
-            showToast("Swap failed: " + err.message);
+            showToast(err.message);
           }
         };
       });
     }
 
-    function openSettingsSheet(tab = (state.apiUrl && !state.googleClientId ? "gas" : "google")) {
+    function openSettingsSheet() {
       let chosenRest = state.restDefaultSec;
+      openSheet(`
+        <h3 class="sheet-title">Settings</h3>
 
-      const renderTab = (activeTab) => {
-        openSheet(`
-          <h3 class="sheet-title">Connect Google Sheet</h3>
-          <div class="seg-tabs">
-            <button class="seg-tab ${activeTab === "google" ? "active" : ""}" id="tabGoogle">Sign in with Google</button>
-            <button class="seg-tab ${activeTab === "gas" ? "active" : ""}" id="tabGas">Apps Script URL</button>
+        <div style="margin:12px 0;">
+          <label class="field-label">Google Sheet URL</label>
+          <input class="text-input" id="inSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." value="${escapeAttr(state.sheetId)}" />
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label class="field-label">Google Client ID</label>
+          <input class="text-input" id="inClientId" placeholder="...apps.googleusercontent.com" value="${escapeAttr(state.googleClientId)}" />
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <label class="field-label">Rest timer</label>
+          <div class="rest-choices">
+            ${[60, 90, 120, 180].map(sec => `
+              <button class="rest-choice ${chosenRest === sec ? "sel" : ""}" data-rest-def="${sec}">${sec < 120 ? sec + "s" : (sec / 60) + "m"}</button>
+            `).join("")}
           </div>
+        </div>
 
-          ${activeTab === "google" ? `
-            <p class="sheet-sub">Direct Google Sheets API — zero Apps Script needed, uses your own Google Sheet permissions.</p>
+        <button class="google-btn" id="btnGoogleSignIn" style="margin-bottom:8px;">
+          <svg width="17" height="17" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          ${hasValidGoogleToken() ? "Reconnect Google" : "Sign in with Google"}
+        </button>
 
-            <div style="margin-bottom:11px;">
-              <label class="field-label">Your Google Sheet URL (or ID)</label>
-              <input class="text-input" id="inSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." value="${escapeAttr(state.sheetId)}" />
-            </div>
+        ${hasValidGoogleToken() ? `<button class="subtle-btn" id="btnSignOut">Sign out</button>` : ""}
 
-            <div style="margin-bottom:14px;">
-              <label class="field-label">Google OAuth Client ID <span style="font-weight:400;color:var(--text-3)">(set once)</span></label>
-              <input class="text-input" id="inClientId" placeholder="123456789-xxx.apps.googleusercontent.com" value="${escapeAttr(state.googleClientId)}" />
-            </div>
+        <details class="alt-mode" ${state.apiUrl && !state.googleClientId ? "open" : ""}>
+          <summary>Or use an Apps Script URL</summary>
+          <div style="margin:10px 0;">
+            <input class="text-input" id="inApiUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeAttr(state.apiUrl)}" />
+          </div>
+          <button class="subtle-btn" id="btnSaveGas">Save URL</button>
+        </details>
+      `);
 
-            <div style="margin-bottom:14px;">
-              <label class="field-label">Default Rest Timer</label>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-                ${[60, 90, 120, 180].map(sec => `
-                  <button class="rest-chip ${chosenRest === sec ? "skip" : ""}" data-rest-def="${sec}">${sec < 120 ? sec + "s" : (sec / 60) + "m"}</button>
-                `).join("")}
-              </div>
-            </div>
+      document.querySelectorAll("[data-rest-def]").forEach(btn => {
+        btn.onclick = () => {
+          chosenRest = Number(btn.dataset.restDef);
+          state.restDefaultSec = chosenRest;
+          localStorage.setItem("wibo_rest_sec", String(chosenRest));
+          document.querySelectorAll("[data-rest-def]").forEach(b => b.classList.remove("sel"));
+          btn.classList.add("sel");
+        };
+      });
 
-            <button class="google-btn full" id="btnGoogleConnect" style="margin-bottom:8px;">
-              <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-              ${hasValidGoogleToken() ? "Save & Reconnect Google" : "Sign in with Google"}
-            </button>
-            ${hasValidGoogleToken() ? `<button class="secondary-btn" id="btnSignOut">Sign out</button>` : ""}
-          ` : `
-            <p class="sheet-sub">Optional: paste a deployed Apps Script Web App URL instead of Google Sign-In.</p>
-
-            <div style="margin-bottom:12px;">
-              <label class="field-label">Apps Script Web App URL</label>
-              <input class="text-input" id="inApiUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeAttr(state.apiUrl)}" />
-            </div>
-
-            <div style="margin-bottom:14px;">
-              <label class="field-label">API Key (optional)</label>
-              <input class="text-input" id="inApiKey" placeholder="Leave blank if not set" value="${escapeAttr(state.apiKey)}" />
-            </div>
-
-            <button class="finish-btn" id="btnSaveGas">Save Apps Script URL</button>
-          `}
-        `);
-
-        document.getElementById("tabGoogle").onclick = () => renderTab("google");
-        document.getElementById("tabGas").onclick = () => renderTab("gas");
-
-        document.querySelectorAll("[data-rest-def]").forEach(btn => {
-          btn.onclick = () => {
-            chosenRest = Number(btn.dataset.restDef);
-            document.querySelectorAll("[data-rest-def]").forEach(b => b.classList.remove("skip"));
-            btn.classList.add("skip");
-          };
-        });
-
-        const btnGoogle = document.getElementById("btnGoogleConnect");
-        if (btnGoogle) {
-          btnGoogle.onclick = async () => {
-            const sheetVal = extractSheetId(document.getElementById("inSheetUrl").value);
-            const cidVal = document.getElementById("inClientId").value.trim();
-            state.sheetId = sheetVal;
-            state.googleClientId = cidVal;
-            state.restDefaultSec = chosenRest;
-            localStorage.setItem("wibo_sheet_id", sheetVal);
-            localStorage.setItem("wibo_google_client_id", cidVal);
-            localStorage.setItem("wibo_rest_sec", String(chosenRest));
-
-            if (!sheetVal || !cidVal) {
-              closeSheet();
-              updateModeBadge();
-              showToast("Enter both Sheet URL and Client ID");
-              return;
-            }
-            try {
-              await requestGoogleSignIn("");
-              closeSheet();
-              updateModeBadge();
-              await boot();
-              showToast("Connected to Google Sheet ✓");
-            } catch (err) {
-              showToast(err.message || "Google Sign-In failed");
-            }
-          };
+      document.getElementById("btnGoogleSignIn").onclick = async () => {
+        state.sheetId = extractSheetId(document.getElementById("inSheetUrl").value);
+        state.googleClientId = document.getElementById("inClientId").value.trim();
+        localStorage.setItem("wibo_sheet_id", state.sheetId);
+        localStorage.setItem("wibo_google_client_id", state.googleClientId);
+        if (!state.sheetId || !state.googleClientId) {
+          showToast("Enter both Sheet URL and Client ID");
+          return;
         }
-
-        const btnOut = document.getElementById("btnSignOut");
-        if (btnOut) {
-          btnOut.onclick = () => {
-            signOutGoogle();
-            closeSheet();
-            showToast("Signed out");
-          };
-        }
-
-        const btnGas = document.getElementById("btnSaveGas");
-        if (btnGas) {
-          btnGas.onclick = async () => {
-            state.apiUrl = document.getElementById("inApiUrl").value.trim();
-            state.apiKey = document.getElementById("inApiKey").value.trim();
-            localStorage.setItem("wibo_api_url", state.apiUrl);
-            localStorage.setItem("wibo_api_key", state.apiKey);
-            closeSheet();
-            updateModeBadge();
-            await boot();
-            showToast(isLive() ? "Connected via Apps Script ✓" : "Switched to Demo Mode");
-          };
+        try {
+          await requestGoogleSignIn("");
+          closeSheet();
+          await boot();
+          showToast("Connected");
+        } catch (err) {
+          showToast(err.message);
         }
       };
 
-      renderTab(tab);
+      const outBtn = document.getElementById("btnSignOut");
+      if (outBtn) {
+        outBtn.onclick = () => {
+          signOutGoogle();
+          closeSheet();
+          showToast("Signed out");
+        };
+      }
+
+      document.getElementById("btnSaveGas").onclick = async () => {
+        state.apiUrl = document.getElementById("inApiUrl").value.trim();
+        localStorage.setItem("wibo_api_url", state.apiUrl);
+        closeSheet();
+        await boot();
+        showToast(state.apiUrl ? "Connected" : "Cleared");
+      };
     }
 
     /* ====================================================================== */
-    /*  NAV, REFRESH & BOOTSTRAP                                              */
+    /*  NAV, REFRESH & BOOT                                                   */
     /* ====================================================================== */
 
-    document.getElementById("btnHome").onclick = () => {
-      state.view = state.view === "home" ? "workout" : "home";
-      if (state.view === "home") renderHome();
-      else renderWorkout();
-    };
+    document.getElementById("btnWeeks").onclick = openWeeksSheet;
+    document.getElementById("btnSettings").onclick = openSettingsSheet;
     document.getElementById("btnRefresh").onclick = () => refreshFromSheet(true);
-    document.getElementById("btnSettings").onclick = () => openSettingsSheet();
-    document.getElementById("weekSelect").onchange = async (e) => {
-      await loadWeek(Number(e.target.value));
-      renderWorkout();
-    };
 
     let lastRefreshTs = 0;
     async function refreshFromSheet(manual = false) {
       if (!isLive()) {
         if (manual) {
           if (backendMode() === "google-oauth") {
-            document.getElementById("btnBannerSignIn").click();
+            try { await requestGoogleSignIn(""); await boot(); } catch (e) { showToast(e.message); }
           } else {
-            showToast("Demo mode — connect Sheet in ⚙︎");
+            openSettingsSheet();
           }
         }
         return;
@@ -2282,21 +2094,15 @@
       }
       lastRefreshTs = Date.now();
       try {
-        setSyncStatus("saving", "Refreshing…");
-        const [home, week] = await Promise.all([
-          apiGet("home"),
-          apiGet("week", { n: state.weekNum })
-        ]);
+        const [home, week] = await Promise.all([apiGet("home"), apiGet("week", { n: state.weekNum })]);
         state.home = home;
         state.weekData = week;
         if (state.dayIndex >= state.weekData.days.length) state.dayIndex = 0;
-        if (state.view === "home") renderHome();
-        else renderWorkout();
-        setSyncStatus("ok", "Synced");
-        if (manual) showToast("Refreshed from Sheet ✓");
+        renderWorkout();
+        if (manual) showToast("Updated");
       } catch (err) {
-        setSyncStatus("offline", err.code === 401 ? "Sign in" : "Refresh failed");
-        if (manual) showToast(err.code === 401 ? "Session expired — tap Sign in" : ("Refresh failed: " + err.message));
+        updateNotice();
+        if (manual) showToast(err.code === 401 ? "Sign in to refresh" : err.message);
       }
     }
 
@@ -2307,8 +2113,7 @@
     });
 
     function escapeHtml(s) {
-      return String(s == null ? "" : s)
-        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
     function escapeAttr(s) {
       return escapeHtml(s).replace(/"/g, "&quot;");
@@ -2316,32 +2121,25 @@
 
     async function loadWeek(n) {
       state.weekNum = n;
-      setSyncStatus("saving", isLive() ? "Loading…" : "Demo mode");
       try {
         state.weekData = await apiGet("week", { n });
         if (state.dayIndex >= state.weekData.days.length) state.dayIndex = 0;
-        setSyncStatus("ok", isLive() ? "Synced" : (backendMode() === "google-oauth" ? "Sign in" : "Demo mode"));
       } catch (err) {
-        setSyncStatus("offline", "Load error");
-        showToast("Could not load Week " + n + ": " + err.message);
+        showToast(err.message);
       }
     }
 
     async function boot() {
-      updateModeBadge();
-      setSyncStatus("saving", isLive() ? "Loading…" : "Demo mode");
+      updateNotice();
       try {
         state.home = await apiGet("home");
-        document.getElementById("brandTitle").textContent = state.home.brand === "WIBOPERFORMANCE" ? "WIBO Gym" : state.home.brand;
-        const startWeek = state.home.activeWeek || 1;
-        await loadWeek(startWeek);
+        await loadWeek(state.home.activeWeek || 1);
         renderWorkout();
         flushQueue();
       } catch (err) {
-        setSyncStatus("offline", err.code === 401 ? "Sign in" : "Connection error");
-        showToast(err.code === 401 ? "Tap Sign in to connect your Sheet" : (err.message || "Check ⚙︎ Settings"));
         state.weekData = JSON.parse(JSON.stringify(DEMO_WEEKS[2]));
         renderWorkout();
+        showToast(err.code === 401 ? "Sign in to load sheet" : err.message);
       }
     }
 
