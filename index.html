@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="WIBO" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" id="metaThemeColor" content="#000000" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
@@ -14,23 +14,69 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #000000;
       --surface: #141416;
       --field: #1c1c1e;
       --field-focus: #262629;
+      --field-done: rgba(0, 0, 0, 0.28);
       --line: #232326;
+      --handle: #3a3a3f;
+      --dot-off: #303036;
+      --btn-muted: #2c2c30;
+      --toast-bg: #242428;
+      --toast-fg: #ffffff;
       --text: #ffffff;
       --text-2: #8e8e93;
       --text-3: #58585d;
       --blue: #0a84ff;
       --green: #30d158;
+      --green-fg: #000000;
       --green-tint: rgba(48, 209, 88, 0.13);
       --amber: #ffd60a;
+      --amber-fg: #000000;
       --amber-tint: rgba(255, 214, 10, 0.13);
       --red: #ff453a;
+      --red-fg: #ffffff;
       --red-tint: rgba(255, 69, 58, 0.14);
+      --google-bg: #ffffff;
+      --google-fg: #111111;
+      --google-border: transparent;
+      --backdrop: rgba(0, 0, 0, 0.7);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #ffffff;
+      --surface: #f7f7f9;
+      --field: #f2f2f7;
+      --field-focus: #e5e5ea;
+      --field-done: rgba(255, 255, 255, 0.8);
+      --line: #e5e5ea;
+      --handle: #c7c7cc;
+      --dot-off: #d1d1d6;
+      --btn-muted: #e5e5ea;
+      --toast-bg: #1c1c1e;
+      --toast-fg: #ffffff;
+      --text: #111113;
+      --text-2: #6e6e73;
+      --text-3: #98989f;
+      --blue: #007aff;
+      --green: #24a148;
+      --green-fg: #ffffff;
+      --green-tint: rgba(36, 161, 72, 0.12);
+      --amber: #d99300;
+      --amber-fg: #ffffff;
+      --amber-tint: rgba(217, 147, 0, 0.14);
+      --red: #e03131;
+      --red-fg: #ffffff;
+      --red-tint: rgba(224, 49, 49, 0.11);
+      --google-bg: #ffffff;
+      --google-fg: #111111;
+      --google-border: #d1d1d6;
+      --backdrop: rgba(0, 0, 0, 0.42);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -310,7 +356,7 @@
     .num-input::placeholder { color: var(--text-3); font-weight: 500; }
     .num-input:focus { background: var(--field-focus); box-shadow: inset 0 0 0 1.5px var(--blue); }
     .num-input.bw { background: transparent; color: var(--text-3); font-size: 13px; }
-    .set-row[class*="done-"] .num-input { background: rgba(0, 0, 0, 0.28); }
+    .set-row[class*="done-"] .num-input { background: var(--field-done); }
     .set-row[class*="done-"] .num-input.bw { background: transparent; }
 
     .rpe-cell {
@@ -329,9 +375,9 @@
       justify-content: center;
     }
     .rpe-cell:active { opacity: 0.75; }
-    .rpe-cell.logged-green { background: var(--green); color: #000; }
-    .rpe-cell.logged-amber { background: var(--amber); color: #000; }
-    .rpe-cell.logged-red { background: var(--red); color: #fff; }
+    .rpe-cell.logged-green { background: var(--green); color: var(--green-fg); }
+    .rpe-cell.logged-amber { background: var(--amber); color: var(--amber-fg); }
+    .rpe-cell.logged-red { background: var(--red); color: var(--red-fg); }
     .rpe-cell.logged-na { background: var(--field-focus); color: var(--text-2); }
 
     /* Session Check-in — flat section at bottom */
@@ -391,9 +437,9 @@
       font-variant-numeric: tabular-nums;
       cursor: pointer;
     }
-    .pain-num.p-low { background: var(--green); color: #000; }
-    .pain-num.p-mid { background: var(--amber); color: #000; }
-    .pain-num.p-high { background: var(--red); color: #fff; }
+    .pain-num.p-low { background: var(--green); color: var(--green-fg); }
+    .pain-num.p-mid { background: var(--amber); color: var(--amber-fg); }
+    .pain-num.p-high { background: var(--red); color: var(--red-fg); }
 
     .two-col {
       display: grid;
@@ -417,10 +463,10 @@
     .google-btn {
       width: 100%;
       height: 46px;
-      border: none;
+      border: 1px solid var(--google-border);
       border-radius: 10px;
-      background: #fff;
-      color: #111;
+      background: var(--google-bg);
+      color: var(--google-fg);
       font-size: 15px;
       font-weight: 600;
       display: inline-flex;
@@ -451,8 +497,8 @@
       bottom: calc(12px + var(--safe-bottom));
       width: calc(100% - 24px);
       max-width: 456px;
-      background: var(--field);
-      border: 1px solid #2e2e32;
+      background: var(--surface);
+      border: 1px solid var(--line);
       border-radius: 12px;
       overflow: hidden;
       display: none;
@@ -485,7 +531,7 @@
       padding: 0 11px;
       border: none;
       border-radius: 7px;
-      background: #2c2c30;
+      background: var(--btn-muted);
       color: var(--text);
       font-size: 13px;
       font-weight: 600;
@@ -497,7 +543,7 @@
     .backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: var(--backdrop);
       z-index: 80;
       display: none;
       align-items: flex-end;
@@ -518,7 +564,7 @@
       width: 36px;
       height: 4px;
       border-radius: 2px;
-      background: #3a3a3f;
+      background: var(--handle);
       margin: 0 auto 14px;
     }
     .sheet-title {
@@ -580,7 +626,7 @@
     .list-row.danger { color: var(--amber); }
 
     .dots { display: inline-flex; gap: 5px; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: #303036; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dot-off); }
     .dot.on { background: var(--green); }
 
     .pr-section {
@@ -637,8 +683,8 @@
       top: calc(58px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
-      background: #242428;
-      color: var(--text);
+      background: var(--toast-bg);
+      color: var(--toast-fg);
       padding: 8px 14px;
       border-radius: 8px;
       font-size: 13px;
@@ -647,6 +693,11 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.18s ease;
+    }
+    .theme-choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -1051,6 +1102,7 @@
       apiUrl: localStorage.getItem("wibo_api_url") || DEFAULT_API_URL,
       apiKey: localStorage.getItem("wibo_api_key") || DEFAULT_API_KEY,
       restDefaultSec: Number(localStorage.getItem("wibo_rest_sec")) || 90,
+      themePref: localStorage.getItem("wibo_theme") || "system",
       home: JSON.parse(JSON.stringify(DEMO_HOME)),
       weekNum: 2,
       weekData: null,
@@ -1060,6 +1112,19 @@
       restInterval: null,
       pendingQueue: JSON.parse(localStorage.getItem("wibo_queue") || "[]")
     };
+
+    const systemLightMql = window.matchMedia("(prefers-color-scheme: light)");
+    function applyTheme(pref = state.themePref) {
+      state.themePref = pref;
+      const effective = pref === "system" ? (systemLightMql.matches ? "light" : "dark") : pref;
+      document.documentElement.dataset.theme = effective;
+      const meta = document.getElementById("metaThemeColor");
+      if (meta) meta.setAttribute("content", effective === "light" ? "#ffffff" : "#000000");
+    }
+    systemLightMql.addEventListener("change", () => {
+      if (state.themePref === "system") applyTheme("system");
+    });
+    applyTheme();
 
     function backendMode() {
       if (isEmbeddedGAS) return "gas-embedded";
@@ -1996,6 +2061,15 @@
           <input class="text-input" id="inClientId" placeholder="...apps.googleusercontent.com" value="${escapeAttr(state.googleClientId)}" />
         </div>
 
+        <div style="margin-bottom:14px;">
+          <label class="field-label">Appearance</label>
+          <div class="theme-choices">
+            ${[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([val, label]) => `
+              <button class="rest-choice ${state.themePref === val ? "sel" : ""}" data-theme-pref="${val}">${label}</button>
+            `).join("")}
+          </div>
+        </div>
+
         <div style="margin-bottom:16px;">
           <label class="field-label">Rest timer</label>
           <div class="rest-choices">
@@ -2020,6 +2094,16 @@
           <button class="subtle-btn" id="btnSaveGas">Save URL</button>
         </details>
       `);
+
+      document.querySelectorAll("[data-theme-pref]").forEach(btn => {
+        btn.onclick = () => {
+          const pref = btn.dataset.themePref;
+          localStorage.setItem("wibo_theme", pref);
+          applyTheme(pref);
+          document.querySelectorAll("[data-theme-pref]").forEach(b => b.classList.remove("sel"));
+          btn.classList.add("sel");
+        };
+      });
 
       document.querySelectorAll("[data-rest-def]").forEach(btn => {
         btn.onclick = () => {
