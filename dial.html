@@ -20,8 +20,10 @@
       --field: #1c1c1e;
       --field-2: #28282c;
       --line: #232326;
-      --tick: #3a3a40;
-      --tick-major: #787880;
+      --tick: #48484f;
+      --tick-mid: #8e8e93;
+      --tick-major: #f2f2f7;
+      --drum-bg: #0f0f12;
       --handle: #3a3a3f;
       --text: #ffffff;
       --text-2: #8e8e93;
@@ -50,8 +52,10 @@
       --field: #f2f2f7;
       --field-2: #e5e5ea;
       --line: #e5e5ea;
-      --tick: #d1d1d6;
-      --tick-major: #8e8e93;
+      --tick: #c7c7cc;
+      --tick-mid: #8e8e93;
+      --tick-major: #1c1c1e;
+      --drum-bg: #f5f5f7;
       --handle: #c7c7cc;
       --text: #111113;
       --text-2: #6e6e73;
@@ -340,8 +344,8 @@
     /* ====================================================================== */
 
     .controls {
-      margin-top: auto;
-      padding-top: 16px;
+      margin-top: 20px;
+      padding-top: 4px;
       display: flex;
       flex-direction: column;
       gap: 18px;
@@ -402,40 +406,58 @@
     }
     .weight-ref strong { color: var(--text); font-weight: 600; }
 
-    /* Horizontal Tick Ruler */
+    /* Horizontal Tactile Drum / Vernier Dial */
     .ruler-wrap {
       position: relative;
-      width: 100%;
-      height: 68px;
-      margin-top: 10px;
+      width: calc(100% - 32px);
+      height: 82px;
+      margin-top: 14px;
+      border-radius: 14px;
+      background: var(--drum-bg);
+      border: 1px solid var(--line);
+      overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
     }
-    /* Subtle edge fade matching bg */
+    /* Cylindrical drum edge shading */
     .ruler-wrap::before, .ruler-wrap::after {
       content: "";
       position: absolute;
       top: 0;
       bottom: 0;
-      width: 44px;
+      width: 64px;
       pointer-events: none;
       z-index: 3;
     }
     .ruler-wrap::before {
       left: 0;
-      background: linear-gradient(to right, var(--bg), transparent);
+      background: linear-gradient(to right, var(--drum-bg) 15%, transparent);
     }
     .ruler-wrap::after {
       right: 0;
-      background: linear-gradient(to left, var(--bg), transparent);
+      background: linear-gradient(to left, var(--drum-bg) 15%, transparent);
+    }
+
+    .ruler-pointer {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 7px solid var(--blue);
+      pointer-events: none;
+      z-index: 5;
     }
 
     .ruler-needle {
       position: absolute;
       left: 50%;
-      top: 4px;
+      top: 6px;
       width: 2.5px;
-      height: 44px;
+      height: 48px;
       transform: translateX(-50%);
       background: var(--blue);
       border-radius: 2px;
@@ -446,6 +468,8 @@
     .ruler-scroll {
       width: 100%;
       height: 100%;
+      display: flex;
+      flex-direction: row;
       overflow-x: auto;
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
@@ -455,54 +479,59 @@
     .ruler-scroll::-webkit-scrollbar { display: none; }
     .ruler-scroll:active { cursor: grabbing; }
 
-    .ruler-track {
-      position: relative;
+    .ruler-pad {
+      flex: 0 0 50%;
       height: 100%;
-      /* 0..250 kg @ 24px/kg = 6000px + 50% padding each side */
-      width: calc(6000px + 100%);
+      pointer-events: none;
+    }
+
+    .ruler-strip {
+      position: relative;
+      flex: 0 0 6000px;
+      height: 100%;
     }
 
     .ruler-ticks {
       position: absolute;
-      left: 50%;
+      left: 0;
       top: 12px;
-      width: 6001px;
-      height: 30px;
-      /* 0.5 kg minor ticks (12px), 2.5 kg medium (60px), 5 kg major (120px) */
+      width: 6002px;
+      height: 36px;
+      /* 5 kg major (120px), 2.5 kg medium (60px), 0.5 kg minor (12px) */
       background-image:
-        repeating-linear-gradient(to right, var(--tick-major) 0, var(--tick-major) 1.5px, transparent 1.5px, transparent 120px),
-        repeating-linear-gradient(to right, var(--tick-major) 0, var(--tick-major) 1px, transparent 1px, transparent 60px),
-        repeating-linear-gradient(to right, var(--tick) 0, var(--tick) 1px, transparent 1px, transparent 12px);
-      background-size: 100% 28px, 100% 20px, 100% 13px;
-      background-position: 0 0, 0 8px, 0 15px;
+        repeating-linear-gradient(to right, var(--tick-major) 0, var(--tick-major) 2px, transparent 2px, transparent 120px),
+        repeating-linear-gradient(to right, var(--tick-mid) 0, var(--tick-mid) 1.5px, transparent 1.5px, transparent 60px),
+        repeating-linear-gradient(to right, var(--tick) 0, var(--tick) 1.5px, transparent 1.5px, transparent 12px);
+      background-size: 100% 34px, 100% 24px, 100% 15px;
+      background-position: 0 2px, 0 12px, 0 21px;
       background-repeat: no-repeat;
     }
 
     .ruler-labels {
       position: absolute;
-      left: 50%;
-      bottom: 4px;
+      left: 0;
+      bottom: 8px;
       width: 6000px;
-      height: 18px;
+      height: 16px;
       pointer-events: none;
     }
     .ruler-lbl {
       position: absolute;
       transform: translateX(-50%);
-      font-size: 11px;
-      color: var(--text-3);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-2);
       font-variant-numeric: tabular-nums;
     }
 
     .ruler-target-band {
       position: absolute;
-      top: 4px;
+      top: 5px;
       height: 5px;
       border-radius: 3px;
       background: var(--green);
       pointer-events: none;
       z-index: 2;
-      opacity: 0.9;
     }
 
     .bw-display {
@@ -1571,12 +1600,12 @@
       const curPct = ((state.draftRpe - 5) / 5) * 100;
       const canSwap = ex.swapOptions && ex.swapOptions.length > 0;
 
-      // Target green band on ruler
+      // Target green band on ruler (relative to 0 kg = left: 0 inside .ruler-strip)
       let targetBandHtml = "";
       if (target.low > 0) {
         const leftPx = target.low * (PX_PER_HALF_KG * 2);
-        const widthPx = Math.max(8, (target.high - target.low) * (PX_PER_HALF_KG * 2));
-        targetBandHtml = `<div class="ruler-target-band" style="left:calc(50% + ${leftPx - (widthPx === 8 ? 4 : 0)}px);width:${widthPx}px;"></div>`;
+        const widthPx = Math.max(10, (target.high - target.low) * (PX_PER_HALF_KG * 2));
+        targetBandHtml = `<div class="ruler-target-band" style="left:${leftPx - (target.high === target.low ? 5 : 0)}px;width:${widthPx}px;"></div>`;
       }
 
       // Ruler 5kg labels (0..250)
@@ -1630,13 +1659,16 @@
               </div>
 
               <div class="ruler-wrap">
+                <div class="ruler-pointer"></div>
                 <div class="ruler-needle"></div>
                 <div class="ruler-scroll" id="rulerScroll">
-                  <div class="ruler-track">
+                  <div class="ruler-pad"></div>
+                  <div class="ruler-strip">
                     ${targetBandHtml}
                     <div class="ruler-ticks"></div>
                     <div class="ruler-labels">${labelsHtml}</div>
                   </div>
+                  <div class="ruler-pad"></div>
                 </div>
               </div>
             </div>
@@ -1707,11 +1739,15 @@
       if (!ex.isBodyweight) {
         const scroller = document.getElementById("rulerScroll");
         const kgNum = document.getElementById("kgNum");
+        const syncPadWidths = () => {
+          const half = Math.round(scroller.clientWidth / 2);
+          scroller.querySelectorAll(".ruler-pad").forEach(p => { p.style.flexBasis = half + "px"; });
+        };
+        syncPadWidths();
         const targetScroll = state.draftKg * (PX_PER_HALF_KG * 2);
         scroller.scrollLeft = targetScroll;
 
         let snapTimer = null;
-        let lastHapticVal = state.draftKg;
         let programmatic = false;
 
         scroller.addEventListener("scroll", () => {
@@ -1721,10 +1757,7 @@
           if (snapped !== state.draftKg) {
             state.draftKg = snapped;
             kgNum.textContent = formatKg(snapped);
-            if (Math.abs(snapped - lastHapticVal) >= 2.5) {
-              haptic(4);
-              lastHapticVal = snapped;
-            }
+            haptic(snapped % 2.5 === 0 ? 7 : 3);
           }
           clearTimeout(snapTimer);
           snapTimer = setTimeout(() => {
