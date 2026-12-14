@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="WIBO" />
   <meta name="theme-color" id="metaThemeColor" content="#000000" />
   <link rel="manifest" href="manifest.json" />
@@ -121,7 +121,7 @@
       z-index: 40;
       background: var(--bg);
       border-bottom: 1px solid var(--line);
-      padding-top: var(--safe-top);
+      padding-top: calc(var(--safe-top) + 12px);
     }
 
     .header-top {
