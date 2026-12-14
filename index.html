@@ -831,6 +831,47 @@
       gap: 6px;
     }
     .toast.show { opacity: 1; }
+
+    /* Real-step Loading Bar & Cold Load Log */
+    .load-track {
+      height: 2px;
+      width: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+    .load-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      transition: width 0.2s ease, opacity 0.25s ease;
+      opacity: 0;
+    }
+    .load-fill.active { opacity: 1; }
+    .load-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 16px;
+      font-size: 12.5px;
+      color: var(--text-2);
+      border-bottom: 1px solid var(--line);
+      font-variant-numeric: tabular-nums;
+    }
+    .load-strip.visible { display: flex; }
+    .cold-loader {
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .cold-title { font-size: 16px; font-weight: 600; margin: 0; }
+    .cold-bar { height: 4px; border-radius: 2px; background: var(--field); overflow: hidden; }
+    .cold-bar-fill { height: 100%; width: 0%; background: var(--blue); transition: width 0.2s ease; }
+    .cold-steps { display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .cold-step { display: flex; justify-content: space-between; gap: 12px; }
+    .cold-step.done { color: var(--text); }
+    .cold-step .meta { color: var(--text-3); }
+    .cold-step.done .meta { color: var(--green); }
   </style>
 </head>
 <body>
@@ -862,7 +903,10 @@
       </div>
 
       <nav class="day-tabs" id="dayTabs"></nav>
+      <div class="load-track"><div class="load-fill" id="loadFill"></div></div>
     </header>
+
+    <div class="load-strip" id="loadStrip"><span id="loadText"></span><span id="loadStat"></span></div>
 
     <div class="notice-bar" id="noticeBar">
       <span id="noticeText"></span>
@@ -2658,6 +2702,7 @@
         pOut.onclick = async () => {
           await fetch("/api/wibo", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) });
           state.proxyUser = null;
+          localStorage.removeItem("wibo_cache_v1");
           closeSheet();
           await boot();
           showToast("Signed out");
@@ -2759,27 +2804,176 @@
       return escapeHtml(s).replace(/"/g, "&quot;");
     }
 
-    async function loadWeek(n) {
+    const CACHE_KEY = "wibo_cache_v1";
+
+    function readCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) { return null; }
+    }
+
+    function writeCache() {
+      if (!state.weekData || !state.home) return;
+      try {
+        const prev = readCache() || {};
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          ...prev,
+          home: state.home,
+          weekNum: state.weekNum,
+          weekData: state.weekData,
+          dayIndex: state.dayIndex,
+          savedAt: Date.now()
+        }));
+      } catch (_) {}
+    }
+
+    const loaderSteps = [];
+    function setLoadProgress(pct, label, stat = "", coldMode = false) {
+      const fill = document.getElementById("loadFill");
+      const strip = document.getElementById("loadStrip");
+      const txt = document.getElementById("loadText");
+      const st = document.getElementById("loadStat");
+      if (pct === null) {
+        fill.style.width = "100%";
+        setTimeout(() => { fill.classList.remove("active"); fill.style.width = "0%"; }, 220);
+        strip.classList.remove("visible");
+        return;
+      }
+      fill.classList.add("active");
+      fill.style.width = pct + "%";
+      if (!coldMode) {
+        txt.textContent = label;
+        st.textContent = stat;
+        strip.classList.add("visible");
+      } else {
+        strip.classList.remove("visible");
+        renderColdLoader(pct, label);
+      }
+    }
+
+    function pushLoaderStep(text, meta = "", done = false) {
+      const existing = loaderSteps.find(s => s.text === text);
+      if (existing) { existing.meta = meta; existing.done = done; }
+      else loaderSteps.push({ text, meta, done });
+    }
+
+    function renderColdLoader(pct, title) {
+      const main = document.getElementById("workoutMain");
+      main.innerHTML = `
+        <div class="cold-loader">
+          <h2 class="cold-title">${escapeHtml(title)}</h2>
+          <div class="cold-bar"><div class="cold-bar-fill" style="width:${pct}%"></div></div>
+          <div class="cold-steps">
+            ${loaderSteps.map(s => `
+              <div class="cold-step ${s.done ? "done" : ""}">
+                <span>${escapeHtml(s.text)}</span>
+                <span class="meta">${escapeHtml(s.meta)}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function weekStatsText(w) {
+      if (!w || !w.days) return "";
+      const exCount = w.days.reduce((a, d) => a + d.exercises.length, 0);
+      const setCount = w.days.reduce((a, d) => a + d.exercises.reduce((b, e) => b + e.sets.length, 0), 0);
+      return `${w.days.length}d · ${exCount} ex · ${setCount} sets`;
+    }
+
+    const _origRenderWorkout = renderWorkout;
+    renderWorkout = function () {
+      _origRenderWorkout();
+      writeCache();
+    };
+
+    async function loadWeek(n, opts = {}) {
+      const t0 = performance.now();
+      const showBar = !opts.coldMode;
+      if (showBar) setLoadProgress(35, `Downloading Week ${n}…`, "Google Sheets", false);
       state.weekNum = n;
       try {
         state.weekData = await apiGet("week", { n });
         if (state.dayIndex >= state.weekData.days.length) state.dayIndex = 0;
+        const ms = Math.round(performance.now() - t0);
+        writeCache();
+        if (showBar) {
+          setLoadProgress(100, `Week ${n} ready`, `${weekStatsText(state.weekData)} · ${ms} ms`, false);
+          setTimeout(() => setLoadProgress(null), 500);
+        }
+        return ms;
       } catch (err) {
+        if (showBar) setLoadProgress(null);
         showToast(err.message);
+        return 0;
       }
     }
 
     async function boot() {
-      await detectProxy();
-      updateNotice();
-      try {
-        state.home = await apiGet("home");
-        await loadWeek(state.home.activeWeek || 1);
+      const cached = readCache();
+      const hasCache = Boolean(cached && cached.weekData && cached.home);
+      const coldMode = !hasCache;
+
+      if (hasCache) {
+        state.home = cached.home;
+        state.weekNum = cached.weekNum || 1;
+        state.weekData = cached.weekData;
+        state.dayIndex = Math.min(cached.dayIndex || 0, Math.max(0, state.weekData.days.length - 1));
         renderWorkout();
+        setLoadProgress(18, "Checking session…", "cached", false);
+      } else {
+        loaderSteps.length = 0;
+        pushLoaderStep("Checking session", "connecting…", false);
+        setLoadProgress(15, "Loading workout", "", true);
+      }
+
+      const t0 = performance.now();
+      await detectProxy();
+      const tAuth = Math.round(performance.now() - t0);
+      updateNotice();
+
+      if (coldMode) {
+        pushLoaderStep(
+          "Checking session",
+          state.proxyUser ? `${state.proxyUser.email} · ${tAuth} ms` : `${tAuth} ms`,
+          true
+        );
+        pushLoaderStep("Reading program & weeks", "downloading…", false);
+        setLoadProgress(45, "Reading program", "", true);
+      } else {
+        setLoadProgress(45, "Syncing program…", `${tAuth} ms`, false);
+      }
+
+      try {
+        const t1 = performance.now();
+        state.home = await apiGet("home");
+        const tHome = Math.round(performance.now() - t1);
+
+        const targetWeek = hasCache ? state.weekNum : (state.home.activeWeek || 1);
+        if (coldMode) {
+          pushLoaderStep("Reading program & weeks", `${state.home.weeks.length} weeks · ${tHome} ms`, true);
+          pushLoaderStep(`Downloading Week ${targetWeek}`, "Google Sheets…", false);
+          setLoadProgress(75, `Downloading Week ${targetWeek}`, "", true);
+        } else {
+          setLoadProgress(75, `Syncing Week ${targetWeek}…`, `${tHome} ms`, false);
+        }
+
+        const tWeek = await loadWeek(targetWeek, { coldMode });
+        if (coldMode) {
+          pushLoaderStep(`Downloading Week ${targetWeek}`, `${weekStatsText(state.weekData)} · ${tWeek} ms`, true);
+          setLoadProgress(100, "Ready", "", true);
+        }
+        renderWorkout();
+        setLoadProgress(null);
         flushQueue();
       } catch (err) {
-        state.weekData = JSON.parse(JSON.stringify(DEMO_WEEKS[2]));
-        renderWorkout();
+        setLoadProgress(null);
+        if (!hasCache) {
+          state.weekData = JSON.parse(JSON.stringify(DEMO_WEEKS[2]));
+          renderWorkout();
+        }
         showToast(err.code === 401 ? "Sign in to load sheet" : err.message);
       }
     }

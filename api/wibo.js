@@ -125,41 +125,59 @@ function sessionCookieHeader(value, maxAge = SESSION_MAX_AGE) {
 /*  GOOGLE SERVICE ACCOUNT JWT -> ACCESS TOKEN (ZERO NPM DEPS)                */
 /* -------------------------------------------------------------------------- */
 
+let cachedSaToken = "";
+let cachedSaTokenExp = 0;
+let inflightSaTokenPromise = null;
+
 async function getGoogleAccessToken() {
-  const sa = getServiceAccount();
-  if (!sa || !sa.client_email || !sa.private_key) {
-    throw new Error("Server missing GOOGLE_SERVICE_ACCOUNT_JSON");
-  }
-
   const now = Math.floor(Date.now() / 1000);
-  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const claim = b64url(JSON.stringify({
-    iss: sa.client_email,
-    scope: SHEETS_SCOPE,
-    aud: GOOGLE_TOKEN_URL,
-    iat: now,
-    exp: now + 3600
-  }));
-
-  const unsigned = `${header}.${claim}`;
-  const signer = crypto.createSign("RSA-SHA256");
-  signer.update(unsigned);
-  const signature = signer.sign(sa.private_key, "base64url");
-  const assertion = `${unsigned}.${signature}`;
-
-  const res = await fetch(GOOGLE_TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion
-    })
-  });
-  const json = await res.json();
-  if (!res.ok || !json.access_token) {
-    throw new Error(json.error_description || json.error || "Service account token exchange failed");
+  if (cachedSaToken && now < cachedSaTokenExp - 300) {
+    return cachedSaToken;
   }
-  return json.access_token;
+  if (inflightSaTokenPromise) return inflightSaTokenPromise;
+
+  inflightSaTokenPromise = (async () => {
+    const sa = getServiceAccount();
+    if (!sa || !sa.client_email || !sa.private_key) {
+      throw new Error("Server missing GOOGLE_SERVICE_ACCOUNT_JSON");
+    }
+
+    const iat = Math.floor(Date.now() / 1000);
+    const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+    const claim = b64url(JSON.stringify({
+      iss: sa.client_email,
+      scope: SHEETS_SCOPE,
+      aud: GOOGLE_TOKEN_URL,
+      iat,
+      exp: iat + 3600
+    }));
+
+    const unsigned = `${header}.${claim}`;
+    const signer = crypto.createSign("RSA-SHA256");
+    signer.update(unsigned);
+    const signature = signer.sign(sa.private_key, "base64url");
+    const assertion = `${unsigned}.${signature}`;
+
+    const res = await fetch(GOOGLE_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion
+      })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.access_token) {
+      throw new Error(json.error_description || json.error || "Service account token exchange failed");
+    }
+    cachedSaToken = json.access_token;
+    cachedSaTokenExp = iat + Number(json.expires_in || 3600);
+    return cachedSaToken;
+  })().finally(() => {
+    inflightSaTokenPromise = null;
+  });
+
+  return inflightSaTokenPromise;
 }
 
 async function sheetsFetch(sheetId, path, options = {}) {
